@@ -46,7 +46,7 @@ data class HomeUiState(
     val isRunning: Boolean = false,
     val isStarting: Boolean = false,
     val isStopping: Boolean = false,
-    val mode: String = "--",
+    val mode: String = "rule",
     val tunStack: String = "",
     val tunMode: TunMode = TunMode.Vpn,
     val ipv6: Boolean = false,
@@ -661,7 +661,7 @@ class HomeViewModel(
         serviceController.onActiveSubscriptionChanged()
     }
 
-    private fun persistedMode(): String = overrideStore.load().mode?.takeIf { it.isNotBlank() } ?: "--"
+    private fun persistedMode(): String = overrideStore.load().mode?.takeIf { it.isNotBlank() } ?: "rule"
 
     // 停止状态下也能改：写设置和代理是否在跑没关系，重启的事交给控制器判断。
     // 别改成直接重启，那会把用户没打算启动的代理拉起来。

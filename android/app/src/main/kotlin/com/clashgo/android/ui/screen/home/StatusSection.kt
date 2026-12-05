@@ -3,6 +3,7 @@ package com.clashgo.android.ui.screen.home
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -33,6 +34,9 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
@@ -44,30 +48,36 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
+import com.clashgo.android.BuildConfig
 import com.clashgo.android.R
+import com.clashgo.android.ui.component.ListPopupDefaults.MenuPositionProvider
+import com.clashgo.android.ui.component.PopupMenuItem
 import com.clashgo.android.ui.icon.AppIcons
 import com.clashgo.android.ui.theme.RunState
 import com.clashgo.android.ui.theme.StatusColors
 import com.clashgo.android.ui.util.TestTags
-import com.clashgo.android.ui.util.label
 import com.clashgo.android.viewmodel.HomeUiState
 import kotlinx.coroutines.isActive
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
 import top.yukonga.miuix.kmp.basic.HorizontalDivider
 import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.ListPopupColumn
+import top.yukonga.miuix.kmp.basic.PopupPositionProvider
 import top.yukonga.miuix.kmp.basic.ProgressIndicatorDefaults
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.squircle.squircleBackground
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.window.WindowListPopup
 
 fun LazyListScope.statusSection(
     state: HomeUiState = HomeUiState(),
     uptime: String = "00:00:00",
     requestedAction: HomeControlAction? = null,
+    onModeChange: (String) -> Unit = {},
 ) {
     item(key = "status") {
-        StatusContent(state, uptime, requestedAction)
+        StatusContent(state, uptime, requestedAction, onModeChange)
     }
 }
 
@@ -76,6 +86,7 @@ private fun StatusContent(
     state: HomeUiState,
     uptime: String,
     requestedAction: HomeControlAction?,
+    onModeChange: (String) -> Unit,
 ) {
     val isRunning = state.isRunning
     val isStarting = state.isStarting
@@ -119,6 +130,14 @@ private fun StatusContent(
     val tproxyLabel = if (tproxyPort > 0) stringResource(R.string.home_port_tproxy, tproxyPort) else ""
     val portsText = listOf(mixedLabel, tproxyLabel).filter { it.isNotEmpty() }.joinToString(" · ")
 
+    val modeChoices = listOf(
+        Triple("rule", stringResource(R.string.proxy_mode_rule), AppIcons.ProxyModeRule),
+        Triple("global", stringResource(R.string.proxy_mode_global), AppIcons.ProxyModeGlobal),
+        Triple("direct", stringResource(R.string.proxy_mode_direct), AppIcons.ProxyModeDirect),
+    )
+    val currentMode = modeChoices.firstOrNull { it.first.equals(state.mode, ignoreCase = true) } ?: modeChoices.first()
+    var showModeMenu by remember { mutableStateOf(false) }
+
     Card(
         modifier = Modifier
             .fillMaxWidth()
@@ -151,21 +170,57 @@ private fun StatusContent(
                         fontWeight = FontWeight.SemiBold,
                         color = MiuixTheme.colorScheme.onSurface,
                     )
-                    Row(
-                        modifier = Modifier
-                            .squircleBackground(MiuixTheme.colorScheme.surfaceContainerHigh, 50.dp)
-                            .padding(horizontal = 10.dp, vertical = 5.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    ) {
-                        Icon(AppIcons.NavProxy, null, Modifier.size(12.dp), tint = StatusColors.healthy)
-                        Text(
-                            text = state.tunMode.label(),
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            letterSpacing = 0.sp,
-                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                        )
+                    Box {
+                        Row(
+                            modifier = Modifier
+                                .squircleBackground(MiuixTheme.colorScheme.surfaceContainerHigh, 50.dp)
+                                .clickable(onClickLabel = stringResource(R.string.proxy_switch_mode)) { showModeMenu = true }
+                                .padding(horizontal = 10.dp, vertical = 5.dp)
+                                .testTag(TestTags.Home.PROXY_MODE_MENU),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            Icon(currentMode.third, null, Modifier.size(12.dp), tint = StatusColors.healthy)
+                            Text(
+                                text = currentMode.second,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                letterSpacing = 0.sp,
+                                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                            )
+                        }
+                        WindowListPopup(
+                            show = showModeMenu,
+                            popupPositionProvider = MenuPositionProvider,
+                            alignment = PopupPositionProvider.Align.TopEnd,
+                            onDismissRequest = { showModeMenu = false },
+                        ) {
+                            Box(Modifier.semantics { testTagsAsResourceId = BuildConfig.DEBUG }) {
+                                ListPopupColumn {
+                                    modeChoices.forEachIndexed { index, (value, label, icon) ->
+                                        PopupMenuItem(
+                                            title = label,
+                                            modifier = Modifier.testTag(
+                                                when (value) {
+                                                    "global" -> TestTags.Home.PROXY_MODE_GLOBAL
+                                                    "direct" -> TestTags.Home.PROXY_MODE_DIRECT
+                                                    else -> TestTags.Home.PROXY_MODE_RULE
+                                                },
+                                            ),
+                                            icon = icon,
+                                            isSelected = value == currentMode.first,
+                                            role = Role.RadioButton,
+                                            index = index,
+                                            optionCount = modeChoices.size,
+                                            onClick = {
+                                                showModeMenu = false
+                                                if (value != currentMode.first) onModeChange(value)
+                                            },
+                                        )
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
                 Spacer(Modifier.height(16.dp))

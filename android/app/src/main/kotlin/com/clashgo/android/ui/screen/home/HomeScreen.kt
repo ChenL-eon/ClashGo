@@ -122,8 +122,8 @@ fun HomeScreen(
                     state = uiState,
                     uptime = uptime,
                     requestedAction = requestedAction,
+                    onModeChange = onModeChange,
                 )
-                proxyModeSection(mode = uiState.mode, onModeChange = onModeChange)
                 actionButtonsSection(
                     onRestart = { requestedAction = HomeControlAction.Restart; onRestart() },
                     onStop = { requestedAction = HomeControlAction.Stop; onStop() },

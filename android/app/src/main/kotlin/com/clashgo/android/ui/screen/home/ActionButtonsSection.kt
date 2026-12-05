@@ -49,55 +49,6 @@ fun LazyListScope.actionButtonsSection(
     }
 }
 
-/** 代理模式：从代理页更多菜单挪到首页启动按钮上方，操作卡风格保持一致。 */
-fun LazyListScope.proxyModeSection(
-    mode: String = "",
-    onModeChange: (String) -> Unit = {},
-) {
-    item(key = "proxy_mode") {
-        ProxyModeRow(mode, onModeChange)
-    }
-}
-
-@Composable
-private fun ProxyModeRow(
-    mode: String,
-    onModeChange: (String) -> Unit,
-) {
-    val choices = listOf(
-        Triple("rule", R.string.proxy_mode_rule, TestTags.Home.PROXY_MODE_RULE),
-        Triple("global", R.string.proxy_mode_global, TestTags.Home.PROXY_MODE_GLOBAL),
-        Triple("direct", R.string.proxy_mode_direct, TestTags.Home.PROXY_MODE_DIRECT),
-    )
-    val current = mode.lowercase()
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 12.dp)
-            .padding(vertical = 6.dp),
-        cornerRadius = 16.dp,
-        insideMargin = PaddingValues(4.dp),
-    ) {
-        Row(modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
-            choices.forEachIndexed { index, (value, labelRes, tag) ->
-                if (index > 0) ActionSeparator()
-                val selected = current == value
-                FlatActionButton(
-                    text = stringResource(labelRes),
-                    tint = if (selected) MiuixTheme.colorScheme.onPrimary else MiuixTheme.colorScheme.onSurface,
-                    onClick = { if (!selected) onModeChange(value) },
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(ActionButtonHeight)
-                        .testTag(tag),
-                    background = if (selected) MiuixTheme.colorScheme.primary else Color.Transparent,
-                    cornerRadius = 12.dp,
-                )
-            }
-        }
-    }
-}
-
 @Composable
 private fun ActionButtonsRow(
     onRestart: () -> Unit,
