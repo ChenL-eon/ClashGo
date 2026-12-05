@@ -15,15 +15,21 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
@@ -33,6 +39,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.zIndex
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.clashgo.android.BuildConfig
 import com.clashgo.android.R
@@ -82,6 +89,42 @@ fun SubscriptionScreen(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val scrollBehavior = MiuixScrollBehavior()
     var showAddMenu by remember { mutableStateOf(false) }
+
+    val listState = rememberLazyListState()
+    val scope = rememberCoroutineScope()
+    val haptics = LocalHapticFeedback.current
+    val density = LocalDensity.current
+    val reorderState = remember(listState, haptics, density) {
+        SubscriptionReorderState(listState, scope, haptics, density)
+    }
+
+    // 拖动期间按本地顺序展示，落盘后由订阅流对齐；对齐前保留本地顺序，避免回弹一下再跳回来。
+    var orderOverride by remember { mutableStateOf<List<String>?>(null) }
+    val subscriptions = uiState.subscriptions
+    val displaySubscriptions: List<Subscription> = remember(subscriptions, orderOverride) {
+        val order = orderOverride
+        if (order == null) {
+            subscriptions
+        } else {
+            val byId = subscriptions.associateBy { it.id }
+            order.mapNotNull { byId[it] } + subscriptions.filterNot { it.id in order }
+        }
+    }
+    LaunchedEffect(subscriptions, orderOverride) {
+        val order = orderOverride ?: return@LaunchedEffect
+        val ids = subscriptions.map { it.id }
+        if (order.filter { it in ids } + ids.filter { it !in order } == ids) orderOverride = null
+    }
+
+    reorderState.ids = displaySubscriptions.map { it.id }
+    reorderState.onMove = { from, to ->
+        val moved = displaySubscriptions.map { it.id }.toMutableList()
+        if (from in moved.indices && to in moved.indices) {
+            moved.add(to, moved.removeAt(from))
+            orderOverride = moved
+        }
+    }
+    reorderState.onFinished = { orderOverride?.let(viewModel::reorderSubscriptions) }
 
     val backdrop = rememberBlurBackdrop()
     val blurActive = backdrop != null
@@ -170,6 +213,7 @@ fun SubscriptionScreen(
     ) { innerPadding ->
         WideContentBox { sidePadding ->
             LazyColumn(
+                state = listState,
                 modifier = Modifier
                     .fillMaxSize()
                     .then(if (backdrop != null) Modifier.layerBackdrop(backdrop) else Modifier)
@@ -183,13 +227,13 @@ fun SubscriptionScreen(
                     end = sidePadding,
                 ),
             ) {
-                if (uiState.subscriptions.isNotEmpty()) {
+                if (subscriptions.isNotEmpty()) {
                     item(key = "top_padding") {
                         Spacer(modifier = Modifier.height(12.dp))
                     }
                 }
 
-                if (uiState.subscriptions.isEmpty()) {
+                if (subscriptions.isEmpty()) {
                     item(key = "empty") {
                         Column(
                             modifier = Modifier.fillParentMaxSize(),
@@ -211,9 +255,23 @@ fun SubscriptionScreen(
                     }
                 }
 
-                items(uiState.subscriptions, key = { it.id }) { sub ->
+                items(displaySubscriptions, key = { it.id }) { sub ->
+                    val dragging = sub.id == reorderState.draggedId
+                    val itemModifier = if (dragging) {
+                        Modifier
+                            .zIndex(1f)
+                            .graphicsLayer {
+                                translationY = reorderState.dragOffsetY.floatValue
+                                scaleX = 1.02f
+                                scaleY = 1.02f
+                            }
+                    } else {
+                        Modifier.animateItem()
+                    }
                     SubscriptionItem(
                         subscription = sub,
+                        modifier = itemModifier.subscriptionReorderItem(reorderState, sub.id),
+                        dragging = dragging,
                         isActive = sub.id == uiState.currentId,
                         isLoading = uiState.isLoading,
                         onSelect = {
@@ -230,12 +288,13 @@ fun SubscriptionScreen(
             }
         }
     }
-
 }
 
 @Composable
 private fun SubscriptionItem(
     subscription: Subscription,
+    modifier: Modifier = Modifier,
+    dragging: Boolean = false,
     isActive: Boolean,
     isLoading: Boolean,
     onSelect: () -> Unit,
@@ -247,13 +306,14 @@ private fun SubscriptionItem(
     val displayName = subscription.name.ifBlank { stringResource(R.string.subscription_config) }
 
     Card(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = 12.dp)
             .padding(bottom = 12.dp)
             .testTag(TestTags.Subscription.item(subscription.id)),
         insideMargin = PaddingValues(16.dp),
-        onClick = onSelect,
+        // 长按拖动松手时子节点的点击也按到了 up，这里用拖动状态挡掉，避免顺带切换订阅。
+        onClick = { if (!dragging) onSelect() },
         pressFeedbackType = PressFeedbackType.Sink,
     ) {
         Row(

@@ -148,6 +148,14 @@ class SubscriptionViewModel(
         repository.setActive(id)
     }
 
+    // 拖动结束才提交一次：拖动过程中每跨一格都写盘会让列表跟着磁盘延迟抖动。
+    fun reorderSubscriptions(orderedIds: List<String>) {
+        viewModelScope.launch {
+            runCatching { repository.reorder(orderedIds) }
+                .onFailure { AppLogger.error(TAG, "Failed to reorder subscriptions", it) }
+        }
+    }
+
     fun updateAllSubscriptions() {
         updateSubscriptions(_uiState.value.subscriptions.filterNot { it.isLocalFile })
     }

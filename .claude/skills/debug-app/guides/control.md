@@ -46,7 +46,7 @@ testTag 挂在最外层节点，按钮文字在子节点，`get` 返回整棵子
 | `Proxy.GroupTab.<组名>` | 横向组标签 |
 | `Proxy.Group.<组名>` | 代理组行；`.TestButton` 与 `.LocateButton` 都只在展开时存在，收起时找不到；`.TestButton` 是组测速，`.LocateButton` 是定位当前节点；`.ToggleButton` 是展开，`.UnfixButton` 是解除固定；右侧延迟数字只显示状态，不响应点击 |
 | `Proxy.Node.<节点名>` | 节点项；`.TestButton` 是节点测速 |
-| `Subscription.*` | 新增按钮 `AddButton` 与菜单 `AddMenu`，菜单入口为 `AddFile` / `AddUrl` / `AddQr`；全部更新、进度弹窗（`ProgressDialog`）与取消按钮（`CancelUpdateButton`）、添加页与编辑页的名称（`NameField`）、地址（`UrlField`）、请求标识（`UserAgentField`）、密钥（`AgeKeyField`）、更新间隔（`IntervalField`）与自动测试延迟输入框（`AutoDelayField`）；`Subscription.Item.<uuid>` 是订阅行，`.DeleteButton` 为删除入口 |
+| `Subscription.*` | 新增按钮 `AddButton` 与菜单 `AddMenu`，菜单入口为 `AddFile` / `AddUrl` / `AddQr`；全部更新、进度弹窗（`ProgressDialog`）与取消按钮（`CancelUpdateButton`）、添加页与编辑页的名称（`NameField`）、地址（`UrlField`）、请求标识（`UserAgentField`）、密钥（`AgeKeyField`）、更新间隔（`IntervalField`）与自动测试延迟输入框（`AutoDelayField`）；`Subscription.Item.<uuid>` 是订阅行，`.DeleteButton` 为删除入口。订阅行没有单独的排序控件，长按卡片拖动即排序，用 `input motionevent DOWN/MOVE/UP` 模拟；顺序写回 `files/mihomo/subscriptions/subscriptions_list.json` 的数组 |
 | `Overrides.*` | 新增、保存、名称与地址输入；`Item.<id>` 的编辑 / 更新 / 删除按钮，`Select.<id>` 的选择与上下移动 |
 | `ChainProxy.*` | 新增、保存、名称输入；`Custom.<id>` 的开关与删除按钮，`Hop.<序号>` 的上下移动与移除 |
 | `RuleOverride.*` | 新增、更多、保存；`Row.<序号>` 是规则行（序号从 1 起），`.Toggle` 是开关；`Menu.<序号>` 是更多菜单项；编辑页的内容、位置输入与删除按钮；`Template.<id>` 与其 `.Delete` 只修改弹窗草稿，确定后应用 |

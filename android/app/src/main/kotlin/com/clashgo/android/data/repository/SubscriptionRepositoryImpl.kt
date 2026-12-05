@@ -246,6 +246,10 @@ class SubscriptionRepositoryImpl(
         if (wasActive) setActive(store.imported().firstOrNull()?.id.orEmpty())
     }
 
+    override suspend fun reorder(orderedIds: List<String>) = profileLock.withLock {
+        store.reorderImported(orderedIds)
+    }
+
     override fun setActive(id: String) {
         store.setCurrentId(id)
         scope.launch {

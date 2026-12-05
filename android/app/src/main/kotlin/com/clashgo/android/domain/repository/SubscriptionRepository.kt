@@ -52,6 +52,8 @@ interface SubscriptionRepository {
 
     suspend fun delete(uuid: String)
 
+    suspend fun reorder(orderedIds: List<String>)
+
     suspend fun validatePendingForCommit(uuid: String): Boolean
 
     suspend fun commitPendingProfile(uuid: String)

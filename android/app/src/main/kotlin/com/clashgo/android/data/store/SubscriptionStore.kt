@@ -75,6 +75,16 @@ class SubscriptionStore(fileManager: ProfileFileManager, scope: CoroutineScope) 
         importedFile.update { file -> file.copy(subscriptions = file.subscriptions.filterNot { it.id == id }) }
     }
 
+    // 订阅顺序就是 subscriptions_list.json 的数组顺序；拖动排序只重排数组，不写新字段（PC 拒绝未知键）。
+    suspend fun reorderImported(orderedIds: List<String>) {
+        importedFile.update { file ->
+            val byId = file.subscriptions.associateBy { it.id }
+            val ordered = orderedIds.mapNotNull { byId[it] }.distinctBy { it.id }
+            val remaining = file.subscriptions.filterNot { it.id in orderedIds }
+            file.copy(subscriptions = ordered + remaining)
+        }
+    }
+
     suspend fun putPending(subscription: Subscription) {
         pendingFile.update { it.copy(subscriptions = it.subscriptions.upsert(subscription)) }
     }

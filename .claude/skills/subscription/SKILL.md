@@ -10,6 +10,7 @@ user_invocable: true
 2. `ProfileProcessor.processLock` 是 companion 进程级锁：`processing/` 是不带 uuid 的单例目录，前台 VM 与后台 Worker 是不同实例，共用一把锁才能让配置提交到正确的 uuid。
 3. `kotlinx.coroutines.sync.Mutex` 不可重入：`markUpdated` / `commitPending` / `queryImported` / `queryPending` 由外层持锁调用，内部直接执行；`create` / `patch` / `release` / `delete` 直接被 VM 调用，自带锁。
 4. 更新成功后由 `restartAfterProfileUpdate` 触发 `reloadWhenReady`：VPN 在 mihomo 内核内重读配置并保留 TUN fd，ROOT 回退重启；五个入口（订阅页单条 / 全部 / 启动时更新 / 后台任务 / 调试指令）都调用 `restartAfterProfileUpdate`。
+5. 订阅展示顺序就是 `subscriptions_list.json` 的数组顺序。手动拖动排序只重排数组、不新增排序字段，因此不能给 `Subscription` 加 `SortOrder` 之类的键（PC 拒绝未知键）；排序写盘复用 `SubscriptionStore.reorderImported`，与列表其他写操作同在 `profileLock` 内。
 
 ## 指引索引
 
