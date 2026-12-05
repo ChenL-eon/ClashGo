@@ -263,6 +263,7 @@
     <string name="subscription_validating">Validating config...</string>
     <string name="subscription_prefetching">Prefetching providers...</string>
     <string name="subscription_update_config">Update Config</string>
+    <string name="subscription_apply_config">Apply Config</string>
     <string name="subscription_file_only_no_update">File-imported config cannot be updated online</string>
 
     <!-- Subscription import errors -->

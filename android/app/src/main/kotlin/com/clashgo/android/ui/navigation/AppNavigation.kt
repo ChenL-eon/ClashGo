@@ -119,7 +119,7 @@ import com.clashgo.android.ui.screen.subscription.RuleOverrideSummary
 import com.clashgo.android.ui.screen.subscription.SubscriptionAddUrlScreen
 import com.clashgo.android.ui.screen.subscription.SubscriptionEditScreen
 import com.clashgo.android.ui.screen.subscription.SubscriptionScreen
-import com.clashgo.android.ui.screen.subscription.SubscriptionUpdateProgressDialog
+import com.clashgo.android.ui.screen.subscription.SubscriptionProgressDialog
 import com.clashgo.android.ui.theme.BottomBarMode
 import com.clashgo.android.ui.theme.FloatingBottomBarStyle
 import com.clashgo.android.ui.theme.LocalAppDarkMode
@@ -691,7 +691,7 @@ fun AppNavigation(
         }
     }
 
-    subscriptionViewModel?.let { SubscriptionUpdateProgressDialog(it) }
+    subscriptionViewModel?.let { SubscriptionProgressDialog(it) }
     appUpdateViewModel?.let { AppUpdateDialog(it) }
     OperationFeedbackHost()
 }

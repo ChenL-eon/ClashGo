@@ -260,6 +260,7 @@
     <string name="subscription_validating">驗證設定檔...</string>
     <string name="subscription_prefetching">預先下載 providers...</string>
     <string name="subscription_update_config">更新設定檔</string>
+    <string name="subscription_apply_config">套用設定檔</string>
     <string name="subscription_file_only_no_update">此設定檔由檔案匯入，無法線上更新</string>
 
     <!-- Subscription import errors -->
