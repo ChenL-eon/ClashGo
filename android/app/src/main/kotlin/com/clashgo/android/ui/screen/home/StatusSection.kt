@@ -191,9 +191,11 @@ private fun StatusContent(
                         }
                         WindowListPopup(
                             show = showModeMenu,
+                            popupModifier = Modifier.width(168.dp),
                             popupPositionProvider = MenuPositionProvider,
                             alignment = PopupPositionProvider.Align.TopEnd,
                             onDismissRequest = { showModeMenu = false },
+                            minWidth = 168.dp,
                         ) {
                             Box(Modifier.semantics { testTagsAsResourceId = BuildConfig.DEBUG }) {
                                 ListPopupColumn {
