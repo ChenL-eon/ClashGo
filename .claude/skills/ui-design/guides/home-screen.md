@@ -8,7 +8,7 @@
 
 ## 操作区
 
-代理模式入口是状态卡右上角的胶囊（测试 ID `Home.ProxyMode.Menu`），不再单独占一张卡；三个菜单项复用 `PopupMenuItem` 的 RadioButton 语义与选中态，测试 ID 为 `Home.ProxyMode.Rule` / `Global` / `Direct`。弹窗宽度固定 168.dp；`ListPopupColumn` 自身把宽度钳在 200～288.dp，想更窄必须同时给 `WindowListPopup` 传 `popupModifier = Modifier.width(...)` 和 `minWidth`。点选同一项不触发重启，回调经首页 `onModeChange` 接到 `HomeViewModel.applyProxyRouting`，与代理页共用同一真值 `homeUiState.mode`。
+代理模式入口是状态卡右上角的胶囊（测试 ID `Home.ProxyMode.Menu`），不再单独占一张卡；三个菜单项复用 `PopupMenuItem` 的 RadioButton 语义与选中态，测试 ID 为 `Home.ProxyMode.Rule` / `Global` / `Direct`。弹窗宽度固定 168.dp，但收窄不能动 `popupModifier`：它作用于全屏的点击关闭层，加宽度会连带裁掉点空白退出的响应区域（只剩左侧一条竖带能关）。正确做法是让 `popupModifier` 保持全屏，只给 `ListPopupColumn` 外层 `Box` 设 `Modifier.width(168.dp)`，并同时传 `minWidth = 168.dp`（`ListPopupColumn` 内部把宽度钳在 200～288.dp）。胶囊须用 `squircleClip(50.dp)` 包住背景与 `clickable`，否则按压涟漪会画成直角矩形，与胶囊轮廓不一致。点选同一项不触发重启，回调经首页 `onModeChange` 接到 `HomeViewModel.applyProxyRouting`，与代理页共用同一真值 `homeUiState.mode`。
 
 独立操作卡使用 16.dp 圆角，文字为 13.sp。运行态与过渡态使用 4.dp 内边距与 38.dp 按钮；运行态为「热重载 / 停止 / 重启」，之间保留短分隔线。过渡态收起三栏和分隔线，改为单个居中的禁用文字提示，不放圆环；启动提示用 warning 色，停止提示用主题主色，均为半透明文字。停止态取消内边距，启动按钮以 16.dp 圆角与 46.dp 高度填满卡片，保持操作区高度一致。`HomeControlAction` 仅为上方状态卡保留点击意图。
 

@@ -67,6 +67,7 @@ import top.yukonga.miuix.kmp.basic.PopupPositionProvider
 import top.yukonga.miuix.kmp.basic.ProgressIndicatorDefaults
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.squircle.squircleBackground
+import top.yukonga.miuix.kmp.squircle.squircleClip
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.window.WindowListPopup
 
@@ -174,6 +175,7 @@ private fun StatusContent(
                         Row(
                             modifier = Modifier
                                 .squircleBackground(MiuixTheme.colorScheme.surfaceContainerHigh, 50.dp)
+                                .squircleClip(50.dp)
                                 .clickable(onClickLabel = stringResource(R.string.proxy_switch_mode)) { showModeMenu = true }
                                 .padding(horizontal = 10.dp, vertical = 5.dp)
                                 .testTag(TestTags.Home.PROXY_MODE_MENU),
@@ -191,13 +193,16 @@ private fun StatusContent(
                         }
                         WindowListPopup(
                             show = showModeMenu,
-                            popupModifier = Modifier.width(168.dp),
                             popupPositionProvider = MenuPositionProvider,
                             alignment = PopupPositionProvider.Align.TopEnd,
                             onDismissRequest = { showModeMenu = false },
                             minWidth = 168.dp,
                         ) {
-                            Box(Modifier.semantics { testTagsAsResourceId = BuildConfig.DEBUG }) {
+                            Box(
+                                Modifier
+                                    .width(168.dp)
+                                    .semantics { testTagsAsResourceId = BuildConfig.DEBUG },
+                            ) {
                                 ListPopupColumn {
                                     modeChoices.forEachIndexed { index, (value, label, icon) ->
                                         PopupMenuItem(
