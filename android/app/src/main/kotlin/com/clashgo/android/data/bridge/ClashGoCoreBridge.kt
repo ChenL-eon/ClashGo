@@ -127,6 +127,31 @@ object ClashGoCoreBridge {
         }
     }
 
+    // Go 侧发布的是累积结果，这里只回传尚未见过的节点，避免同一批结果重复触发界面重组。
+    private fun launchOfflineDelayPoller(
+        scope: CoroutineScope,
+        token: Int,
+        onProgress: suspend (Map<String, Int>) -> Unit,
+    ) = scope.launch(Dispatchers.IO) {
+        var last: String? = null
+        var applied = emptyMap<String, Int>()
+        while (isActive) {
+            val current = nativeQueryProgress(token)
+            if (current != null && current != last) {
+                last = current
+                runCatching { json.decodeFromString(OfflineDelaySnapshot.serializer(), current) }
+                    .onSuccess { snapshot ->
+                        val fresh = snapshot.delays.filter { (name, delay) -> applied[name] != delay }
+                        if (fresh.isNotEmpty()) {
+                            applied = snapshot.delays
+                            onProgress(fresh)
+                        }
+                    }
+            }
+            delay(PROGRESS_POLL_INTERVAL_MS)
+        }
+    }
+
     @JvmStatic
     private external fun nativeCoreInit(homeDir: String)
 
@@ -212,6 +237,7 @@ object ClashGoCoreBridge {
 
     // 离线测速在进程内直接拨测配置里的节点，与运行时 /proxies/{name}/delay 使用同一个 URLTest。
     // unifiedDelay 必须由调用方传入：离线解析不经过 executor.Initial，不能指望配置自己写进全局开关。
+    // onProgress 只带本轮新测出的节点，调用方据此边测边回填界面。
     suspend fun testOfflineDelays(
         workDir: File,
         transform: File?,
@@ -220,6 +246,7 @@ object ClashGoCoreBridge {
         testUrl: String,
         timeout: Int,
         unifiedDelay: Boolean,
+        onProgress: suspend (Map<String, Int>) -> Unit = {},
     ): Map<String, Int> = coroutineScope {
         val token = tokenSeq.getAndIncrement()
         val nativeDone = AtomicBoolean(false)
@@ -231,6 +258,7 @@ object ClashGoCoreBridge {
                 if (!nativeDone.get() && nativeStarted.get()) runCatching { nativeCancel(token) }
             }
         }
+        val pollerJob = launchOfflineDelayPoller(this, token, onProgress)
         try {
             val raw = withContext(Dispatchers.IO) {
                 ProfileFileOps.awaitGeodata()
@@ -256,6 +284,7 @@ object ClashGoCoreBridge {
             decodePayload(raw, OfflineDelaySnapshot.serializer()).delays
         } finally {
             canceller.cancel()
+            pollerJob.cancel()
         }
     }
 

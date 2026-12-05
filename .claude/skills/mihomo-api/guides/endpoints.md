@@ -48,6 +48,8 @@ CMFA embed mode 下 `PATCH/PUT /configs`、`POST /restart`、`POST /configs/geo`
 
 离线测速走 `clashgoTestOfflineDelays`，在进程内对解析出的 `C.Proxy` 调 `URLTest`，与 `/proxies/{name}/delay`、provider healthcheck 同一路径。Go 侧固定 5 个 worker 从队列取节点，不按节点数量创建 goroutine；Kotlin 传入取消 token 并挂 `awaitCancellation()` watcher，取消后 Go 的 context 同时终止排队与进行中的 `URLTest`，返回 `error: canceled`，Kotlin 再抛出 `CancellationException`，未测节点不会写进结果。离线选节点只写 `ProxySelectionStore`，不碰内核；下次启动由运行态恢复。
 
+每测完一个节点就把累积结果写进 `progressStore`（与取消共用同一个 token，结束或取消时删除），`ClashGoCoreBridge` 轮询 `clashgoQueryProgress` 并只回传尚未见过的节点，`ProxyViewModel` 据此边测边回填延迟、停掉已测节点的转圈。停止态不能等整轮结束才回填：轮询间隔内的多次完成会被覆盖，所以发布的是累积结果而不是单条增量，调用方按节点名去重。
+
 ## 连接速率自行差分
 
 `/connections`（WS，1Hz 全量列表）每条只给累计的 `upload` / `download`。[SpeedDetailSheet](../../../../android/app/src/main/kotlin/com/clashgo/android/ui/screen/home/SpeedDetailSheet.kt) + `updateConnectionRates` 按 `id` 对相邻两次快照差分，再除以实际间隔。

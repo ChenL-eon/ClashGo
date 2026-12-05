@@ -52,6 +52,7 @@ class OfflineProxyRepository(
         nodes: Collection<String>,
         testUrl: String = DelayTestUrl.DEFAULT,
         timeout: Int = 5000,
+        onProgress: suspend (Map<String, Int>) -> Unit = {},
     ): Result<Map<String, Int>> = withContext(Dispatchers.IO) {
         runCancellable {
             // 与运行时一致：unified-delay 默认开，测第二次请求；用户显式关掉时保留冷连接口径。
@@ -64,6 +65,7 @@ class OfflineProxyRepository(
                 testUrl = testUrl,
                 timeout = timeout,
                 unifiedDelay = unifiedDelay,
+                onProgress = onProgress,
             )
         }.onFailure {
             AppLogger.warn(TAG, "test offline delays failed: ${it.describe()}", it)

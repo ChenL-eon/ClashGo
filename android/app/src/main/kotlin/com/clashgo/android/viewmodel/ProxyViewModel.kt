@@ -609,7 +609,7 @@ class ProxyViewModel(
         if (names.isEmpty()) return
         updateOfflineTestingNodes(current, names, testing = true)
         try {
-            repository.testDelays(data, names, testUrl)
+            repository.testDelays(data, names, testUrl) { partial -> applyOfflineProgress(current, partial) }
                 .onSuccess { delays ->
                     if (!isCurrent(current)) return@onSuccess
                     current.offlineDelays.putAll(delays)
@@ -626,6 +626,20 @@ class ProxyViewModel(
         } finally {
             updateOfflineTestingNodes(current, names, testing = false)
         }
+    }
+
+    // 每测完一个节点就回填并停掉它的转圈，延迟排序与隐藏不可用节点随延迟表变化立即重算。
+    private fun applyOfflineProgress(current: Session, partial: Map<String, Int>) {
+        if (!isCurrent(current)) return
+        current.offlineDelays.putAll(partial)
+        partial.keys.forEach { name ->
+            val count = (current.activeOfflineTests[name] ?: 0) - 1
+            if (count > 0) current.activeOfflineTests[name] = count else current.activeOfflineTests.remove(name)
+        }
+        _uiState.value = _uiState.value.copy(
+            testingNodes = current.activeOfflineTests.keys.toPersistentSet(),
+            groups = _uiState.value.groups.map { it.withDelays(partial) }.toPersistentList(),
+        )
     }
 
     private fun updateOfflineTestingNodes(current: Session, nodes: Collection<String>, testing: Boolean) {

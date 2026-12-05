@@ -43,6 +43,14 @@ type offlineDelaySnapshot struct {
 	Delays map[string]int `json:"delays"`
 }
 
+// 调用方必须持有 results 的锁：每测完一个节点就发布一次累积结果，
+// Kotlin 侧轮询 progressStore 后立即回填界面，不必等整轮结束。
+func publishOfflineDelays(token int32, results map[string]int) {
+	if bytes, err := json.Marshal(offlineDelaySnapshot{Delays: results}); err == nil {
+		progressStore.Store(token, string(bytes))
+	}
+}
+
 // 停止态没有内核 REST，但配置与 provider 缓存都在磁盘上；这里复用运行时的变换与解析流程，
 // 把解析结果直接序列化成与 /proxies、/group、/providers/proxies 相同的形状。
 func parseOfflineConfig(workDir, transformPath, ageSecretKey string) (*config.Config, string, error) {
@@ -140,8 +148,10 @@ func clashgoOfflineProxySnapshot(cWorkDir, cTransform, cKey *C.char) *C.char {
 //export clashgoTestOfflineDelays
 func clashgoTestOfflineDelays(cWorkDir, cTransform, cKey, cNames, cURL *C.char, cTimeout C.int, cUnifiedDelay C.int, cToken C.int) *C.char {
 	return guardString(func() string {
-		ctx, cleanup := beginCancelable(int32(cToken))
+		token := int32(cToken)
+		ctx, cleanup := beginCancelable(token)
 		defer cleanup()
+		defer progressStore.Delete(token)
 
 		workDir := C.GoString(cWorkDir)
 		transformPath := C.GoString(cTransform)
@@ -199,6 +209,9 @@ func clashgoTestOfflineDelays(cWorkDir, cTransform, cKey, cNames, cURL *C.char, 
 				results[name] = -1
 			}
 		}
+		if len(results) > 0 {
+			publishOfflineDelays(token, results)
+		}
 
 		workers := offlineTestConcurrency
 		if len(pending) < workers {
@@ -237,6 +250,7 @@ func clashgoTestOfflineDelays(cWorkDir, cTransform, cKey, cNames, cURL *C.char, 
 						}
 						mu.Lock()
 						results[name] = result
+						publishOfflineDelays(token, results)
 						mu.Unlock()
 					}
 				}
