@@ -1,7 +1,7 @@
 object ProjectConfig {
     const val APP_NAME = "ClashGo"
     const val PACKAGE_NAME = "com.clashgo.android"
-    const val VERSION_NAME = "1.1.1"
+    const val VERSION_NAME = "1.1.2"
 
     object Android {
         const val TARGET_SDK = 37

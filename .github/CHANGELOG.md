@@ -1,9 +1,9 @@
-- Added progressive offline latency results that fill in as each node finishes testing
-- Improved offline latency tests to keep the last successful value and mark it as stale when a probe fails
-- Moved proxy mode switching to the home status card with rule, global, and direct icons
+- Added long-press drag to reorder subscriptions
+- Fixed importing a subscription opening two progress dialogs
+- Fixed the Wi-Fi auto switching permission request being dropped on Android 12 and later
 
 ---
 
-- 新增离线测速逐节点回填，每测完一个节点立即显示结果
-- 优化离线测速：失败时保留最后一次有效延迟并标记为上次值
-- 将代理模式切换移到首页状态卡，配规则、全局、直连图标
+- 新增长按拖动调整订阅顺序
+- 修复导入订阅时弹出两个进度窗口
+- 修复 Android 12 及以上 WiFi 自动切换的权限请求被丢弃
