@@ -106,9 +106,13 @@ class MihomoRepositoryImpl(
                 io { block() }.also { result ->
                     synchronized(delayStateLock) {
                         if (!closed) {
-                            val delay = result.getOrNull()?.delay?.takeIf { it > 0 } ?: -1
+                            val measured = result.getOrNull()?.delay?.takeIf { it > 0 }
+                            // 测不通时保留最后一次有效值：一次网络抖动不该让列表里所有节点
+                            // 同时变成 -1（隐藏不可用节点会把它们全部抹掉）。
+                            val previous = _delayResults.value[name]
+                            val delay = measured ?: previous?.delay?.takeIf { it > 0 } ?: -1
                             _delayResults.value = _delayResults.value.toPersistentMap()
-                                .putting(name, TestedDelay(delay, ++delayRevision))
+                                .putting(name, TestedDelay(delay, ++delayRevision, failed = measured == null))
                         }
                     }
                 }

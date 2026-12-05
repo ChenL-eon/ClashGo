@@ -71,6 +71,8 @@ data class ProxyUiState(
     val groups: ImmutableList<ProxyGroupUi> = persistentListOf(),
     val testingGroups: ImmutableSet<String> = persistentSetOf(),
     val testingNodes: ImmutableSet<String> = persistentSetOf(),
+    // 最近一次测速失败但仍显示上次有效值的节点，用于卡片上标记「上次值」。
+    val failedDelays: ImmutableSet<String> = persistentSetOf(),
     val error: String = "",
     val mode: String = "",
     val isProxyRunning: Boolean = false,
@@ -146,11 +148,13 @@ class ProxyViewModel(
         val uuid: String?,
         val scope: CoroutineScope,
         initialDelays: Map<String, Int> = emptyMap(),
+        initialFailed: Set<String> = emptySet(),
     ) {
         var selectionsRestored = false
         var displayMode = ""
         var offlineData: OfflineProxyData? = null
         val offlineDelays = initialDelays.toMutableMap()
+        val failedDelays = initialFailed.toMutableSet()
         val activeOfflineTests = mutableMapOf<String, Int>()
         val groupTests = mutableMapOf<String, Int>()
         val isOffline: Boolean get() = repository == null
@@ -236,23 +240,37 @@ class ProxyViewModel(
     private fun newSessionScope(): CoroutineScope =
         CoroutineScope(viewModelScope.coroutineContext + SupervisorJob(viewModelScope.coroutineContext[Job]))
 
-    // 同一订阅切换运行态与离线态时，把上一侧已测出的结果带过去，启动后不必重新等待整轮测速。
-    private fun Session.delaySnapshot(): Map<String, Int> =
-        offlineDelays.toMutableMap().apply {
-            repository?.delayResults?.value?.forEach { (name, delay) -> put(name, delay.delay) }
+    // 同一订阅切换运行态与离线态时，把上一侧已测出的结果和失败标记一起带过去。
+    private fun Session.delaySnapshot(): Pair<Map<String, Int>, Set<String>> {
+        val delays = offlineDelays.toMutableMap()
+        val failed = failedDelays.toMutableSet()
+        repository?.delayResults?.value?.forEach { (name, tested) ->
+            delays[name] = tested.delay
+            if (tested.failed) failed.add(name) else failed.remove(name)
         }
+        return delays to failed
+    }
 
     // 每个内核实例独占任务父节点；切换时取消请求和排队操作，响应再核对订阅归属。
     fun setRepository(repo: MihomoRepository?) {
         val uuid = getActiveUuid()
         if (session != null && session?.repository === repo && session?.uuid == uuid) return
         val previous = session
-        val carriedDelays = if (previous != null && previous.uuid == uuid) previous.delaySnapshot() else emptyMap()
+        val snapshot = if (previous != null && previous.uuid == uuid) previous.delaySnapshot() else null
         previous?.scope?.cancel()
-        session = Session(repo, uuid, newSessionScope(), carriedDelays)
+        session = Session(
+            repo,
+            uuid,
+            newSessionScope(),
+            snapshot?.first ?: emptyMap(),
+            snapshot?.second ?: emptySet(),
+        )
         loadJob = null
         nodeProviderMap = emptyMap()
-        _uiState.value = ProxyUiState(isProxyRunning = repo != null)
+        _uiState.value = ProxyUiState(
+            isProxyRunning = repo != null,
+            failedDelays = (snapshot?.second ?: emptySet()).toPersistentSet(),
+        )
         val current = session ?: return
         if (repo != null) {
             current.scope.launch {
@@ -260,11 +278,12 @@ class ProxyViewModel(
                 combine(repo.testingNodes, repo.delayResults) { nodes, results -> nodes to results }
                     .collect { (nodes, results) ->
                         if (isCurrent(current)) {
-                            results.forEach { (name, delay) -> current.offlineDelays[name] = delay.delay }
                             val changedResults = results.filter { (name, delay) -> previousResults[name] != delay }
+                            val display = mergeTestedDelays(current, changedResults)
                             _uiState.value = _uiState.value.copy(
                                 testingNodes = nodes.toPersistentSet(),
-                                groups = _uiState.value.groups.map { it.withLiveDelays(changedResults) }.toPersistentList(),
+                                failedDelays = current.failedDelays.toPersistentSet(),
+                                groups = _uiState.value.groups.map { it.withDelays(display) }.toPersistentList(),
                             )
                         }
                         previousResults = results
@@ -331,11 +350,21 @@ class ProxyViewModel(
             if (!isCurrent(current)) return@onSuccess
             // 刷新开始后的测量覆盖旧快照，其余延迟采用内核当前的健康检查记录。
             val recentDelays = repository.delayResults.value.filterValues { it.revision > delayRevision }
-            val groups = mapped.first.map { it.withLiveDelays(recentDelays) }.toPersistentList()
+            val display = mergeTestedDelays(current, recentDelays)
+            val groups = mapped.first.map { it.withDelays(display) }.toPersistentList()
             // 内核 history 也是本会话已知结果，停止代理后要能继续显示。
-            groups.forEach { group -> group.delays.forEach { (name, delay) -> current.offlineDelays[name] = delay } }
+            // 只抄有效值：history 里的 -1 不能覆盖 mergeTestedDelays 刚保留下来的上次结果。
+            groups.forEach { group ->
+                group.delays.forEach { (name, delay) ->
+                    if (delay > 0) current.offlineDelays[name] = delay
+                }
+            }
             nodeProviderMap = mapped.second
-            _uiState.value = _uiState.value.copy(groups = groups, mode = mode)
+            _uiState.value = _uiState.value.copy(
+                groups = groups,
+                mode = mode,
+                failedDelays = current.failedDelays.toPersistentSet(),
+            )
             if (!current.selectionsRestored) {
                 current.selectionsRestored = restoreSelections(current, groups)
             }
@@ -435,7 +464,9 @@ class ProxyViewModel(
                         }
                     }
                     extraDelays[proxyName]?.let { delay ->
-                        if (preferExtraDelays || delays[proxyName] == null) {
+                        // 内核 history 记了一次失败（-1）时，用本地保留的最后有效值兜底，
+                        // 否则每次 loadProxies 都会把上次测通的结果抹成 -1。
+                        if (preferExtraDelays || delays[proxyName] == null || delays[proxyName]!! < 0) {
                             delays[proxyName] = delay
                         }
                     }
@@ -612,9 +643,10 @@ class ProxyViewModel(
             repository.testDelays(data, names, testUrl) { partial -> applyOfflineProgress(current, partial) }
                 .onSuccess { delays ->
                     if (!isCurrent(current)) return@onSuccess
-                    current.offlineDelays.putAll(delays)
+                    val display = mergeDelays(current, delays)
                     _uiState.value = _uiState.value.copy(
-                        groups = _uiState.value.groups.map { it.withDelays(delays) }.toPersistentList(),
+                        failedDelays = current.failedDelays.toPersistentSet(),
+                        groups = _uiState.value.groups.map { it.withDelays(display) }.toPersistentList(),
                     )
                 }
                 .onFailure {
@@ -628,17 +660,56 @@ class ProxyViewModel(
         }
     }
 
+    // 运行态仓库的结果已保留最后有效值，但刚切内核时仓库是空的：首次测失败会给出 -1，
+    // 不能让它覆盖从上一个会话带来的有效值。与离线侧 mergeDelays 用同一套合并规则。
+    private fun mergeTestedDelays(current: Session, incoming: Map<String, TestedDelay>): Map<String, Int> {
+        val display = mutableMapOf<String, Int>()
+        incoming.forEach { (name, tested) ->
+            if (!tested.failed && tested.delay > 0) {
+                current.offlineDelays[name] = tested.delay
+                current.failedDelays.remove(name)
+                display[name] = tested.delay
+            } else {
+                val lastGood = current.offlineDelays[name]?.takeIf { it > 0 } ?: tested.delay.takeIf { it > 0 }
+                current.failedDelays.add(name)
+                display[name] = lastGood ?: -1
+                if (lastGood == null) current.offlineDelays[name] = -1
+            }
+        }
+        return display
+    }
+
+    // Go 侧用 -1 表示本次测不通。这里把「本次失败」与「最后一次有效值」分开：
+    // 测通就更新有效值并清掉失败标记；失败则保留旧值、只标失败，避免整轮抖动让列表全变 -1。
+    private fun mergeDelays(current: Session, incoming: Map<String, Int>): Map<String, Int> {
+        val display = mutableMapOf<String, Int>()
+        incoming.forEach { (name, delay) ->
+            if (delay > 0) {
+                current.offlineDelays[name] = delay
+                current.failedDelays.remove(name)
+                display[name] = delay
+            } else {
+                val lastGood = current.offlineDelays[name]?.takeIf { it > 0 }
+                current.failedDelays.add(name)
+                display[name] = lastGood ?: -1
+                if (lastGood == null) current.offlineDelays[name] = -1
+            }
+        }
+        return display
+    }
+
     // 每测完一个节点就回填并停掉它的转圈，延迟排序与隐藏不可用节点随延迟表变化立即重算。
     private fun applyOfflineProgress(current: Session, partial: Map<String, Int>) {
         if (!isCurrent(current)) return
-        current.offlineDelays.putAll(partial)
+        val display = mergeDelays(current, partial)
         partial.keys.forEach { name ->
             val count = (current.activeOfflineTests[name] ?: 0) - 1
             if (count > 0) current.activeOfflineTests[name] = count else current.activeOfflineTests.remove(name)
         }
         _uiState.value = _uiState.value.copy(
             testingNodes = current.activeOfflineTests.keys.toPersistentSet(),
-            groups = _uiState.value.groups.map { it.withDelays(partial) }.toPersistentList(),
+            failedDelays = current.failedDelays.toPersistentSet(),
+            groups = _uiState.value.groups.map { it.withDelays(display) }.toPersistentList(),
         )
     }
 
@@ -688,13 +759,6 @@ class ProxyViewModel(
 
     private fun groupOf(name: String): ProxyGroupUi? =
         _uiState.value.groups.firstOrNull { it.name == name }
-
-    private fun ProxyGroupUi.withLiveDelays(results: Map<String, TestedDelay>): ProxyGroupUi {
-        if (results.isEmpty()) return this
-        val delays = this.delays.toPersistentMap().builder()
-        all.forEach { name -> results[name]?.let { delays[name] = it.delay } }
-        return copy(delays = delays.build())
-    }
 
     private fun ProxyGroupUi.withDelays(results: Map<String, Int>): ProxyGroupUi {
         if (results.isEmpty()) return this

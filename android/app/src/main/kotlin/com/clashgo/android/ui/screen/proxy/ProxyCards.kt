@@ -42,6 +42,8 @@ import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Velocity
@@ -138,6 +140,7 @@ internal fun ProxyGroupHeader(
     group: ProxyGroupUi,
     isExpanded: Boolean,
     isTesting: Boolean,
+    failedNodes: ImmutableSet<String>,
     onTestDelay: () -> Unit,
     onLocateCurrent: () -> Unit,
     onUnfix: () -> Unit,
@@ -196,18 +199,24 @@ internal fun ProxyGroupHeader(
             }
         }
         val delay = group.delays[group.now]
-        val delayColor = StatusColors.delay(delay)
+        val stale = delay != null && delay > 0 && group.now in failedNodes
+        val delayColor = if (stale) StatusColors.warning else StatusColors.delay(delay)
+        val staleDescription = stringResource(R.string.proxy_delay_stale)
         Box(
             modifier = Modifier
                 .height(28.dp)
                 .widthIn(min = 36.dp)
-                .padding(horizontal = 8.dp),
+                .padding(horizontal = 8.dp)
+                .then(
+                    if (stale) Modifier.semantics { contentDescription = staleDescription } else Modifier,
+                ),
             contentAlignment = Alignment.Center,
         ) {
             Text(
                 text = when {
                     delay == null -> "—"
                     delay < 0 -> "-1"
+                    stale -> "${FormatUtils.formatLatency(delay)}*"
                     else -> FormatUtils.formatLatency(delay)
                 },
                 fontSize = 12.sp,
@@ -277,6 +286,7 @@ internal fun ProxyNodeRow(
     columnCount: Int,
     nodeSize: Int,
     testingNodes: ImmutableSet<String>,
+    failedNodes: ImmutableSet<String>,
     onTestNodeDelay: (String) -> Unit,
     onSelect: (String) -> Unit,
     modifier: Modifier = Modifier,
@@ -293,6 +303,7 @@ internal fun ProxyNodeRow(
                     isFixed = name == group.fixed,
                     isSelectable = group.isSelectable,
                     isTesting = name in testingNodes,
+                    isStale = name in failedNodes,
                     nodeSize = nodeSize,
                     onTestDelay = { onTestNodeDelay(name) },
                     onClick = { onSelect(name) },
@@ -328,6 +339,7 @@ private fun ProxyNodeCard(
     isFixed: Boolean,
     isSelectable: Boolean,
     isTesting: Boolean,
+    isStale: Boolean,
     nodeSize: Int,
     onTestDelay: () -> Unit,
     onClick: () -> Unit,
@@ -390,12 +402,17 @@ private fun ProxyNodeCard(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-                val delayColor = StatusColors.delay(delay)
+                val stale = isStale && delay != null && delay > 0
+                val delayColor = if (stale) StatusColors.warning else StatusColors.delay(delay)
                 val label = stringResource(R.string.proxy_test_node_delay)
+                val staleDescription = stringResource(R.string.proxy_delay_stale)
                 Box(
                     modifier = Modifier
                         .widthIn(min = 44.dp)
                         .alignByBaseline()
+                        .then(
+                            if (stale) Modifier.semantics { contentDescription = staleDescription } else Modifier,
+                        )
                         .clickable(
                             interactionSource = null,
                             indication = null,
@@ -413,6 +430,7 @@ private fun ProxyNodeCard(
                             text = when {
                                 delay == null -> "—"
                                 delay < 0 -> "-1"
+                                stale -> "${FormatUtils.formatLatency(delay)}*"
                                 else -> FormatUtils.formatLatency(delay)
                             },
                             fontSize = detailFontSize,

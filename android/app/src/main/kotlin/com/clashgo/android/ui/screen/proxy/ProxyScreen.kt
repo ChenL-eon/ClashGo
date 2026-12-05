@@ -396,6 +396,7 @@ fun ProxyScreen(
                                             group = group,
                                             isExpanded = expanded,
                                             isTesting = group.name in uiState.testingGroups,
+                                            failedNodes = uiState.failedDelays,
                                             onTestDelay = { viewModel?.testGroupDelay(group.name) },
                                             onLocateCurrent = {
                                                 scrollTargetGroupName = group.name
@@ -426,6 +427,7 @@ fun ProxyScreen(
                                         columnCount = columnCount,
                                         nodeSize = nodeSize,
                                         testingNodes = uiState.testingNodes,
+                                        failedNodes = uiState.failedDelays,
                                         onTestNodeDelay = { viewModel?.testNodeDelay(it) },
                                         onSelect = { viewModel?.selectProxy(group.name, it) },
                                         modifier = Modifier
