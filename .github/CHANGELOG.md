@@ -1,25 +1,9 @@
-- Added in-place core reload for VPN profile updates without recreating the TUN interface
-- Added rule overrides and templates to backup export and restore
-- Improved offline delay tests to stop promptly on cancellation and cap concurrent probes at five
-- Improved the profile editor to validate a sandbox copy before replacing the live file
-- Fixed VPN per-app allowlists that could leave no valid apps and ROOT kernel reattachment after restart
-- Fixed WebSocket authentication and log-level URLs with reserved characters
-- Fixed emoji and other supplementary-plane characters in subscription paths, JSON, and node names
-- Fixed age-encrypted subscription handling when updates, offline parsing, and editing overlap
-- Fixed backup restores racing with queued preference writes
-- Fixed canceled latency probes and proxy-port lookups being recorded as failures
-- Reduced release APK size by excluding unused mesh VPN outbounds
+- Added progressive offline latency results that fill in as each node finishes testing
+- Improved offline latency tests to keep the last successful value and mark it as stale when a probe fails
+- Moved proxy mode switching to the home status card with rule, global, and direct icons
 
 ---
 
-- 新增 VPN 更新订阅时原位重载内核，不重建 TUN 接口
-- 新增规则覆写与模板的备份导出和恢复
-- 优化离线测速，取消后立即停止，并将并发限制为 5
-- 优化订阅编辑器保存，先在沙箱校验再替换正式文件
-- 修复分应用白名单可能无有效应用，以及重启后 ROOT 内核重连
-- 修复 WebSocket 鉴权和包含保留字符的日志等级地址
-- 修复订阅路径、JSON 和节点名中的 emoji 等扩展平面字符
-- 修复 age 加密订阅在更新、离线解析和编辑同时进行时的问题
-- 修复备份恢复与排队中的设置写入竞态
-- 修复规则探测和代理端口查询把取消记为失败
-- 通过排除未使用的 mesh VPN 出站减小发布 APK 体积
+- 新增离线测速逐节点回填，每测完一个节点立即显示结果
+- 优化离线测速：失败时保留最后一次有效延迟并标记为上次值
+- 将代理模式切换移到首页状态卡，配规则、全局、直连图标
