@@ -640,7 +640,11 @@ class ProxyViewModel(
         if (names.isEmpty()) return
         updateOfflineTestingNodes(current, names, testing = true)
         try {
-            repository.testDelays(data, names, testUrl) { partial -> applyOfflineProgress(current, partial) }
+            // 回调来自 IO 上的轮询协程；会话表与 UI 状态都只在主线程改，避免和测速起止的
+            // testingNodes 更新、loadProxies 的合并互相踩踏。
+            repository.testDelays(data, names, testUrl) { partial ->
+                withContext(Dispatchers.Main.immediate) { applyOfflineProgress(current, partial) }
+            }
                 .onSuccess { delays ->
                     if (!isCurrent(current)) return@onSuccess
                     val display = mergeDelays(current, delays)
