@@ -47,7 +47,6 @@ object AppIcons {
     val QrCode: ImageVector get() = MingCuteQrcodeLine
     val Refresh: ImageVector get() = MingCuteRefresh2Line
     val Restore: ImageVector get() = MingCuteDownload2Line
-    val Route: ImageVector get() = MingCuteTransferLine
     val Search: ImageVector get() = MingCuteSearchLine
     val SearchCleanup: ImageVector get() = MingCuteCloseCircleLine
     val Settings: ImageVector get() = MingCuteSettings3Line
