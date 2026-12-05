@@ -32,7 +32,7 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -92,7 +92,7 @@ fun LogScreen(
     val logs by viewModel.logs.collectAsStateWithLifecycle()
     val scrollBehavior = MiuixScrollBehavior()
     val listState = rememberLazyListState()
-    val context = LocalContext.current
+    val resources = LocalResources.current
     val scope = rememberCoroutineScope()
     var showLevelPopup by remember { mutableStateOf(false) }
 
@@ -218,17 +218,17 @@ fun LogScreen(
                                             filePicker.createDocument(export.fileName, "text/plain") { uri ->
                                                 if (uri != null) scope.launch {
                                                     filePicker.writeTextDocument(uri) { viewModel.writeExport(export, it) }
-                                                        .onSuccess { showToast(context.getString(R.string.log_export_done)) }
+                                                        .onSuccess { showToast(resources.getString(R.string.log_export_done)) }
                                                         .onFailure {
                                                             AppLogger.error("LogExport", "Failed to export logs", it)
-                                                            showToast(context.getString(R.string.error_save_failed, it.describe()), long = true)
+                                                            showToast(resources.getString(R.string.error_save_failed, it.describe()), long = true)
                                                         }
                                                 }
                                             }
                                         }
                                     }.onFailure {
                                         AppLogger.error("LogExport", "Failed to open log export destination", it)
-                                        showToast(context.getString(R.string.error_save_failed, it.describe()), long = true)
+                                        showToast(resources.getString(R.string.error_save_failed, it.describe()), long = true)
                                     }
                                 },
                                 modifier = Modifier.testTag(TestTags.Log.EXPORT),
@@ -244,7 +244,7 @@ fun LogScreen(
                                     autoScrollEnabled = true
                                     scope.launch {
                                         viewModel.clearLogs().onFailure {
-                                            showToast(context.getString(R.string.error_clear_failed, it.describe()), long = true)
+                                            showToast(resources.getString(R.string.error_clear_failed, it.describe()), long = true)
                                         }
                                     }
                                 },

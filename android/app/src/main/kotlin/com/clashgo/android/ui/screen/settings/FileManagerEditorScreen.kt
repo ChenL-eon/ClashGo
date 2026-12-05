@@ -17,6 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.LayoutDirection
@@ -62,6 +63,7 @@ fun FileManagerEditorScreen(
     val controller = rememberCodeEditorController()
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
+    val resources = LocalResources.current
     var isSaving by remember { mutableStateOf(false) }
 
     LaunchedEffect(uuid, relativePath, fileManager) {
@@ -129,13 +131,13 @@ fun FileManagerEditorScreen(
                                     err.onSuccess { errMsg ->
                                         if (errMsg == null) {
                                             controller.markSaved(version)
-                                            showToast(context.getString(R.string.file_manager_saved))
+                                            showToast(resources.getString(R.string.file_manager_saved))
                                         } else {
-                                            showToast(context.getString(R.string.file_manager_save_failed, errMsg), long = true)
+                                            showToast(resources.getString(R.string.file_manager_save_failed, errMsg), long = true)
                                         }
                                     }.onFailure { t ->
                                         showToast(
-                                            context.getString(R.string.file_manager_save_failed, t.message ?: "unknown"),
+                                            resources.getString(R.string.file_manager_save_failed, t.message ?: "unknown"),
                                             long = true,
                                         )
                                     }

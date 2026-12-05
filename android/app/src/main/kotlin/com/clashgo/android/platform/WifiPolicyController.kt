@@ -68,9 +68,13 @@ object AndroidWifiPolicy {
             arrayOf(
                 Manifest.permission.NEARBY_WIFI_DEVICES,
                 Manifest.permission.ACCESS_FINE_LOCATION,
+                Manifest.permission.ACCESS_COARSE_LOCATION,
             )
         } else {
-            arrayOf(Manifest.permission.ACCESS_FINE_LOCATION)
+            arrayOf(
+                Manifest.permission.ACCESS_FINE_LOCATION,
+                Manifest.permission.ACCESS_COARSE_LOCATION,
+            )
         }
 
     fun hasRequiredPermission(context: Context): Boolean =

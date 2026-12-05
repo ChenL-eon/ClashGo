@@ -7,6 +7,7 @@ import android.net.Network
 import android.net.NetworkCapabilities
 import android.net.NetworkRequest
 import android.net.RouteInfo
+import android.os.Build
 import com.clashgo.android.util.AppLogger
 import java.net.Inet4Address
 import java.net.Inet6Address
@@ -202,13 +203,17 @@ internal class RootDnsCoordinator(context: Context, parentScope: CoroutineScope)
             if (capabilities == null || capabilities.hasTransport(NetworkCapabilities.TRANSPORT_VPN)) return@flatMap emptyList()
             connectivity.getLinkProperties(network)?.routes.orEmpty()
                 .filter {
-                    it.type == RouteInfo.RTN_UNICAST && !it.hasGateway() &&
+                    it.isUnicast() && !it.hasGateway() &&
                         it.destination.prefixLength > 0 && it.destination.address is Inet6Address
                 }
                 .map { it.destination.toString() }
         }.distinct().sorted()
         return Ipv6Routing(hasDefaultRoute, localNetworks)
     }
+
+    // getType() 是 API 33 才有的；更低版本的路由表不区分类型，拿到的都是单播路由。
+    private fun RouteInfo.isUnicast(): Boolean =
+        Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU || type == RouteInfo.RTN_UNICAST
 
     private companion object {
         const val TAG = "RootDnsCoordinator"

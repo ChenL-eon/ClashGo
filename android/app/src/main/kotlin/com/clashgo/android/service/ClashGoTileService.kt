@@ -1,5 +1,6 @@
 package com.clashgo.android.service
 
+import android.annotation.SuppressLint
 import android.app.PendingIntent
 import android.content.Intent
 import android.os.Build
@@ -73,6 +74,8 @@ class ClashGoTileService : TileService() {
         controller.start()
     }
 
+    // API 34 起 Intent 重载被弃用，改用 PendingIntent；31～33 只有旧重载可用。
+    @SuppressLint("StartActivityAndCollapseDeprecated")
     private fun launchVpnPermissionActivity(subscriptionId: String?) {
         val intent = Intent(this, VpnPermissionActivity::class.java).apply {
             subscriptionId?.let { putExtra(VpnPermissionActivity.EXTRA_SUBSCRIPTION_ID, it) }
