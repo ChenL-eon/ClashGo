@@ -52,6 +52,7 @@ fun HomeScreen(
     onNavigateConnection: () -> Unit = {},
     onNavigateDnsQuery: () -> Unit = {},
     onStartProxy: () -> Unit = {},
+    onModeChange: (String) -> Unit = {},
 ) {
     val scrollBehavior = MiuixScrollBehavior()
 
@@ -122,6 +123,7 @@ fun HomeScreen(
                     uptime = uptime,
                     requestedAction = requestedAction,
                 )
+                proxyModeSection(mode = uiState.mode, onModeChange = onModeChange)
                 actionButtonsSection(
                     onRestart = { requestedAction = HomeControlAction.Restart; onRestart() },
                     onStop = { requestedAction = HomeControlAction.Stop; onStop() },

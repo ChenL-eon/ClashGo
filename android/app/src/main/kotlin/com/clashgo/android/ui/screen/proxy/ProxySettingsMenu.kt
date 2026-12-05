@@ -21,8 +21,6 @@ import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.window.WindowCascadingListPopup
 
-private val MODE_OPTIONS = listOf("rule" to "Rule", "global" to "Global", "direct" to "Direct")
-
 private fun menuIcon(
     icon: ImageVector,
     enabled: Boolean = true,
@@ -43,7 +41,6 @@ internal fun ProxySettingsMenu(
     show: Boolean,
     onDismissRequest: () -> Unit,
     mode: String,
-    onModeChange: (String) -> Unit,
     groupTabs: Boolean,
     onGroupTabsChange: (Boolean) -> Unit,
     columnCount: Int,
@@ -58,7 +55,6 @@ internal fun ProxySettingsMenu(
     sortOption: Int,
     onSortOptionChange: (Int) -> Unit,
 ) {
-    val modeIndex = MODE_OPTIONS.indexOfFirst { it.first == mode.lowercase() }.coerceAtLeast(0)
     val sortKey = (sortOption / 2).coerceIn(0, 2)
     val globalMode = mode.equals("global", ignoreCase = true)
     val sortChoices = listOf(
@@ -136,18 +132,6 @@ internal fun ProxySettingsMenu(
                     icon = menuIcon(AppIcons.DarkMode),
                     selected = hideUnavailable,
                     onClick = { onHideUnavailableChange(!hideUnavailable) },
-                ),
-                DropdownItem(
-                    text = stringResource(R.string.proxy_mode),
-                    summary = MODE_OPTIONS[modeIndex].second,
-                    icon = menuIcon(AppIcons.Route),
-                    children = MODE_OPTIONS.mapIndexed { index, (value, label) ->
-                        DropdownItem(
-                            text = label,
-                            selected = modeIndex == index,
-                            onClick = { if (modeIndex != index) onModeChange(value) },
-                        )
-                    },
                 ),
                 DropdownItem(
                     text = stringResource(R.string.proxy_show_global_group),

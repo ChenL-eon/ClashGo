@@ -72,7 +72,6 @@ fun ProxyScreen(
     bottomPadding: Dp = 0.dp,
     viewModel: ProxyViewModel? = null,
     mode: String = "",
-    onModeChange: (String) -> Unit = {},
 ) {
     val uiState = viewModel?.uiState?.collectAsStateWithLifecycle()?.value ?: ProxyUiState()
     val context = LocalContext.current
@@ -199,7 +198,6 @@ fun ProxyScreen(
                                     show = showSettings,
                                     onDismissRequest = { showSettings = false },
                                     mode = mode,
-                                    onModeChange = onModeChange,
                                     groupTabs = groupTabs,
                                     onGroupTabsChange = { viewModel?.updateGroupTabs(it) },
                                     columnCount = columnCount,

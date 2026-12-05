@@ -749,13 +749,13 @@ private fun MainPage(
                         onNavigateConnection = { navigator.push(Route.Connection) },
                         onNavigateDnsQuery = { navigator.push(Route.DnsQuery) },
                         onStartProxy = { homeViewModel?.startProxy() },
+                        onModeChange = { mode -> homeViewModel?.applyProxyRouting(mode, null) },
                     )
 
                     1 -> ProxyScreen(
                         bottomPadding = bottomPadding,
                         viewModel = proxyViewModel,
                         mode = homeUiState.mode,
-                        onModeChange = { mode -> homeViewModel?.applyProxyRouting(mode, null) },
                     )
                     2 -> subscriptionViewModel?.let {
                         SubscriptionScreen(
