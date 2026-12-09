@@ -10,6 +10,7 @@ user_invocable: true
 2. `setRepository` 先 cancel 旧拉取协程：`client.close()` 只让 in-flight 请求抛异常，协程本身会跑完并写入旧订阅的数据。
 3. embed mode 下配置类接口（`PATCH/PUT /configs`、`POST /restart`、`PUT/PATCH /rules` 等）返回 404；配置修改走 `OverrideJsonStore.update{}` + `reloadWhenReady`（VPN 内重载，ROOT 重启）。
 4. 长生命周期流的错误处理留在流内重连循环：取消以外的异常都在流内转成重连，外挂的 `.catch` 执行不到。
+5. `PUT /proxies/{group}` 只影响新连接，旧连接留在原节点。切换 / 解除固定后要按 `chains` 关闭该组的连接，否则用户看到的是「切了没生效、重启代理才行」。
 
 ## 指引索引
 

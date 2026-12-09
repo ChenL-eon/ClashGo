@@ -86,6 +86,7 @@ fun ProxyScreen(
     val nodeSize = viewModel?.nodeSize?.collectAsStateWithLifecycle()?.value ?: 1
     val groupTabs = viewModel?.groupTabs?.collectAsStateWithLifecycle()?.value != false
     val hideUnavailable = viewModel?.hideUnavailableNodes?.collectAsStateWithLifecycle()?.value == true
+    val closeConnectionsOnSwitch = viewModel?.closeConnectionsOnSwitch?.collectAsStateWithLifecycle()?.value != false
     val showGlobalGroup = viewModel?.showGlobalGroup?.collectAsStateWithLifecycle()?.value != false
     val scrollBehavior = MiuixScrollBehavior()
     val globalModeActive = uiState.mode == ProxyViewModel.MODE_GLOBAL
@@ -210,6 +211,8 @@ fun ProxyScreen(
                                     },
                                     hideUnavailable = hideUnavailable,
                                     onHideUnavailableChange = { viewModel?.updateHideUnavailableNodes(it) },
+                                    closeConnectionsOnSwitch = closeConnectionsOnSwitch,
+                                    onCloseConnectionsOnSwitchChange = { viewModel?.updateCloseConnectionsOnSwitch(it) },
                                     showGlobalGroup = showGlobalGroup,
                                     onShowGlobalGroupChange = { viewModel?.updateShowGlobalGroup(it) },
                                     sortOption = sortOption,

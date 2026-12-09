@@ -70,6 +70,8 @@ object StorageKeys {
 
     const val PROXY_HIDE_UNAVAILABLE_NODES = "proxy_hide_unavailable_nodes"
 
+    const val PROXY_CLOSE_ON_SWITCH = "proxy_close_connections_on_switch"
+
     const val DELAY_TEST_URL = "delay_test_url"
 
     const val DARK_MODE = "dark_mode"

@@ -143,6 +143,8 @@ class ProxyViewModel(
     private val _hideUnavailableNodes = MutableStateFlow(loadInitialHideUnavailable())
     val hideUnavailableNodes: StateFlow<Boolean> = _hideUnavailableNodes.asStateFlow()
 
+    private val _closeConnectionsOnSwitch = MutableStateFlow(loadInitialCloseConnectionsOnSwitch())
+
     private class Session(
         val repository: MihomoRepository?,
         val uuid: String?,
@@ -212,6 +214,16 @@ class ProxyViewModel(
 
     private fun loadInitialShowGlobalGroup(): Boolean =
         storage?.getString(StorageKeys.PROXY_SHOW_GLOBAL_GROUP, "true") != "false"
+
+    val closeConnectionsOnSwitch: StateFlow<Boolean> = _closeConnectionsOnSwitch.asStateFlow()
+
+    fun updateCloseConnectionsOnSwitch(enabled: Boolean) {
+        _closeConnectionsOnSwitch.value = enabled
+        storage?.putString(StorageKeys.PROXY_CLOSE_ON_SWITCH, if (enabled) "true" else "false")
+    }
+
+    private fun loadInitialCloseConnectionsOnSwitch(): Boolean =
+        storage?.getString(StorageKeys.PROXY_CLOSE_ON_SWITCH, "true") != "false"
 
     init {
         viewModelScope.launch {
@@ -548,12 +560,26 @@ class ProxyViewModel(
                             .toPersistentList(),
                     )
                     current.uuid?.let { proxySelections?.select(it, group, proxy) }
+                    if (_closeConnectionsOnSwitch.value) {
+                        current.scope.launch { closeGroupConnections(current, group) }
+                    }
                 }.onFailure {
                     AppLogger.warn(TAG, "selectProxy failed", it)
                     _uiState.value = _uiState.value.copy(error = it.describe())
                 }
             }
         }
+    }
+
+    // 切换节点只对新连接生效，已经建立的连接仍挂在原节点上，不关掉的话用户看到的就是
+    // 「切了没反应，重启代理才生效」。只关经该组出去的连接，DIRECT 与其它组不受影响。
+    private suspend fun closeGroupConnections(current: Session, group: String) {
+        val repository = current.repository ?: return
+        val connections = repository.getConnections().getOrNull()?.connections.orEmpty()
+        val stale = connections.filter { group in it.chains }
+        if (stale.isEmpty()) return
+        stale.forEach { repository.closeConnection(it.id) }
+        AppLogger.info(TAG, "Closed ${stale.size} connection(s) after switching $group")
     }
 
     // 记录的选择也要一并删掉，它是恢复选择的数据来源，留着下次连接时会把刚解除的固定又推回去。
@@ -573,6 +599,9 @@ class ProxyViewModel(
                 result.onSuccess {
                     current.uuid?.let { proxySelections?.clear(it, group) }
                     loadRuntimeProxies(current)
+                    if (_closeConnectionsOnSwitch.value) {
+                        current.scope.launch { closeGroupConnections(current, group) }
+                    }
                 }.onFailure {
                     AppLogger.warn(TAG, "unfixProxy failed", it)
                     _uiState.value = _uiState.value.copy(error = it.describe())

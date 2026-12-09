@@ -50,6 +50,8 @@ internal fun ProxySettingsMenu(
     onScrollToSelected: () -> Unit,
     hideUnavailable: Boolean,
     onHideUnavailableChange: (Boolean) -> Unit,
+    closeConnectionsOnSwitch: Boolean,
+    onCloseConnectionsOnSwitchChange: (Boolean) -> Unit,
     showGlobalGroup: Boolean,
     onShowGlobalGroupChange: (Boolean) -> Unit,
     sortOption: Int,
@@ -132,6 +134,12 @@ internal fun ProxySettingsMenu(
                     icon = menuIcon(AppIcons.DarkMode),
                     selected = hideUnavailable,
                     onClick = { onHideUnavailableChange(!hideUnavailable) },
+                ),
+                DropdownItem(
+                    text = stringResource(R.string.proxy_close_connections_on_switch),
+                    icon = menuIcon(AppIcons.Refresh),
+                    selected = closeConnectionsOnSwitch,
+                    onClick = { onCloseConnectionsOnSwitchChange(!closeConnectionsOnSwitch) },
                 ),
                 DropdownItem(
                     text = stringResource(R.string.proxy_show_global_group),

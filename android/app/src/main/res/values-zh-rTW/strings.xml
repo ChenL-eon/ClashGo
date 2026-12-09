@@ -177,6 +177,7 @@
     <string name="proxy_no_matching_groups">沒有符合的代理群組</string>
     <string name="proxy_hide_unavailable">僅顯示可用節點</string>
     <string name="proxy_hide_timeout">隱藏逾時代理</string>
+    <string name="proxy_close_connections_on_switch">切換後中斷舊連線</string>
     <string name="proxy_scroll_to_selected">滾動到已選</string>
     <string name="proxy_style_title">風格</string>
     <string name="proxy_style_tabs">標籤頁</string>
