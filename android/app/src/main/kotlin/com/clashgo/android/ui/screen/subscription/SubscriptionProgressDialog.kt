@@ -10,6 +10,7 @@ import com.clashgo.android.viewmodel.SubscriptionViewModel
 
 // 导入、单条更新、编辑与批量更新都由同一个 ViewModel 驱动，弹窗只能在导航层挂一个：
 // 每个入口页各挂一份时，添加页压在订阅页上会同时出现两个窗口。
+// 单条更新不弹窗，由订阅项自己的更新按钮转圈；这里只覆盖批量更新与导入、编辑。
 @Composable
 fun SubscriptionProgressDialog(viewModel: SubscriptionViewModel) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -35,7 +36,7 @@ fun SubscriptionProgressDialog(viewModel: SubscriptionViewModel) {
     }
 
     ImportProgressDialog(
-        show = batch != null || uiState.isLoading,
+        show = batch != null || (uiState.isLoading && uiState.operation != ProfileOperation.Update),
         step = step,
         title = title,
         onCancel = viewModel::cancelCurrentUpdate,

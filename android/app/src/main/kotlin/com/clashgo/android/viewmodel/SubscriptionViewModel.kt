@@ -40,6 +40,8 @@ data class SubscriptionUiState(
     val importProgress: ImportProgress? = null,
     val updateAll: UpdateAllProgress? = null,
     val operation: ProfileOperation? = null,
+    // 单条更新的目标订阅：订阅页据此在更新按钮上转圈，这条路径不再弹进度弹窗。
+    val updatingId: String? = null,
 )
 
 @Immutable
@@ -129,7 +131,7 @@ class SubscriptionViewModel(
             OperationFeedback.show(R.string.subscription_file_only_no_update)
             return
         }
-        runPipeline(ProfileOperation.Update) {
+        runPipeline(ProfileOperation.Update, targetId = id) {
             processor.update(id, ::reportProgress)
             serviceController.restartAfterProfileUpdate(id)
         }
@@ -253,6 +255,7 @@ class SubscriptionViewModel(
 
     private fun runPipeline(
         op: ProfileOperation,
+        targetId: String? = null,
         block: suspend () -> Unit,
     ) {
         if (isBusy()) {
@@ -263,6 +266,7 @@ class SubscriptionViewModel(
             isLoading = true,
             importProgress = null,
             operation = op,
+            updatingId = targetId,
         )
         currentJob = viewModelScope.launch {
             AppLogger.info(TAG, "Profile operation $op started")
@@ -280,6 +284,7 @@ class SubscriptionViewModel(
                     isLoading = false,
                     importProgress = null,
                     operation = null,
+                    updatingId = null,
                 )
             } catch (e: CancellationException) {
                 AppLogger.info(TAG, "Profile operation $op cancelled")
@@ -304,6 +309,7 @@ class SubscriptionViewModel(
                     isLoading = false,
                     importProgress = null,
                     operation = null,
+                    updatingId = null,
                 )
             } finally {
                 currentJob = null
@@ -333,6 +339,7 @@ class SubscriptionViewModel(
             importProgress = null,
             updateAll = null,
             operation = null,
+            updatingId = null,
         )
     }
 

@@ -59,6 +59,7 @@ import com.clashgo.android.util.FormatUtils
 import com.clashgo.android.util.formatEpochMillisAsLocal
 import com.clashgo.android.viewmodel.SubscriptionViewModel
 import top.yukonga.miuix.kmp.basic.Card
+import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
 import top.yukonga.miuix.kmp.basic.HorizontalDivider
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
@@ -274,6 +275,7 @@ fun SubscriptionScreen(
                         dragging = dragging,
                         isActive = sub.id == uiState.currentId,
                         isLoading = uiState.isLoading,
+                        isUpdating = sub.id == uiState.updatingId,
                         onSelect = {
                             viewModel.setActive(sub.id)
                             onActiveChanged?.invoke()
@@ -297,6 +299,7 @@ private fun SubscriptionItem(
     dragging: Boolean = false,
     isActive: Boolean,
     isLoading: Boolean,
+    isUpdating: Boolean,
     onSelect: () -> Unit,
     onRefresh: () -> Unit,
     onDelete: () -> Unit,
@@ -406,12 +409,16 @@ private fun SubscriptionItem(
                 minWidth = 35.dp,
                 backgroundColor = MiuixTheme.colorScheme.secondaryContainer,
             ) {
-                Icon(
-                    modifier = Modifier.size(20.dp),
-                    imageVector = AppIcons.SubscriptionRefresh,
-                    contentDescription = stringResource(R.string.common_update),
-                    tint = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                )
+                if (isUpdating) {
+                    CircularProgressIndicator(size = 18.dp, strokeWidth = 2.dp)
+                } else {
+                    Icon(
+                        modifier = Modifier.size(20.dp),
+                        imageVector = AppIcons.SubscriptionRefresh,
+                        contentDescription = stringResource(R.string.common_update),
+                        tint = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                    )
+                }
             }
             Spacer(Modifier.width(8.dp))
             IconButton(
