@@ -1,8 +1,11 @@
 package com.clashgo.android.ui.platform
 
+import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.Canvas
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import com.caverock.androidsvg.SVG
 import com.clashgo.android.ui.platform.IconLoader.FAILURE_RETRY_INTERVAL
 import com.clashgo.android.ui.platform.IconLoader.setProxyResolver
 import io.ktor.client.HttpClient
@@ -11,6 +14,9 @@ import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.request.get
 import io.ktor.client.statement.readRawBytes
 import io.ktor.http.Url
+import java.io.ByteArrayInputStream
+import kotlin.math.max
+import kotlin.math.roundToInt
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeMark
 import kotlin.time.TimeSource
@@ -80,7 +86,7 @@ object IconLoader {
                 try {
                     val client = obtainClient()
                     val bytes = client.get(url).readRawBytes()
-                    val bitmap = bytes.decodeToImageBitmap()
+                    val bitmap = bytes.decodeToImageBitmap() ?: error("unsupported icon format")
                     runCatching { IconDiskCache.put(url, bytes) }
                     put(url, bitmap)
                     bitmap
@@ -156,6 +162,25 @@ object IconLoader {
     }
 }
 
-private fun ByteArray.decodeToImageBitmap(): ImageBitmap =
-    BitmapFactory.decodeByteArray(this, 0, size)?.asImageBitmap()
-        ?: error("decode image failed")
+private fun ByteArray.decodeToImageBitmap(): ImageBitmap? =
+    BitmapFactory.decodeByteArray(this, 0, size)?.asImageBitmap() ?: decodeSvg()
+
+// 32dp 的组图标按三倍屏渲染，96px 再缩小不会发糊。
+private const val SVG_EDGE_PX = 96f
+
+// 订阅附带的组图标（AIsouler/MyClash 那一套）几乎都是 SVG，BitmapFactory 只认位图，
+// 不补这一步的话 icon 字段拿到了也永远是空白。drawable 常写成 1024×1024，必须先按位图尺寸重设文档大小，
+// 否则渲染仍按原尺寸落笔，96px 的位图里只剩左上角透明的一小块。
+private fun ByteArray.decodeSvg(): ImageBitmap? = runCatching {
+    val svg = SVG.getFromInputStream(ByteArrayInputStream(this))
+    val width = svg.documentWidth.takeIf { it.isFinite() && it > 0f } ?: 1f
+    val height = svg.documentHeight.takeIf { it.isFinite() && it > 0f } ?: width
+    val scale = SVG_EDGE_PX / max(width, height)
+    val pixelWidth = (width * scale).roundToInt().coerceAtLeast(1)
+    val pixelHeight = (height * scale).roundToInt().coerceAtLeast(1)
+    val bitmap = Bitmap.createBitmap(pixelWidth, pixelHeight, Bitmap.Config.ARGB_8888)
+    svg.setDocumentWidth(pixelWidth.toFloat())
+    svg.setDocumentHeight(pixelHeight.toFloat())
+    svg.renderToCanvas(Canvas(bitmap))
+    bitmap.asImageBitmap()
+}.getOrNull()

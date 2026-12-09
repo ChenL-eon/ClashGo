@@ -1,5 +1,6 @@
 [versions]
 agp = "9.3.1"
+androidsvg = "1.4"
 androidx-activity = "1.13.0"
 androidx-benchmark = "1.5.0-rc01"
 androidx-lifecycle = "2.11.0"
@@ -22,6 +23,7 @@ quickie = "1.12.0"
 xz = "1.12"
 
 [libraries]
+androidsvg = { module = "com.caverock:androidsvg-aar", version.ref = "androidsvg" }
 androidx-activity = { module = "androidx.activity:activity-compose", version.ref = "androidx-activity" }
 androidx-benchmark-macro-junit4 = { module = "androidx.benchmark:benchmark-macro-junit4", version.ref = "androidx-benchmark" }
 androidx-core-splashscreen = { module = "androidx.core:core-splashscreen", version.ref = "androidx-splashscreen" }

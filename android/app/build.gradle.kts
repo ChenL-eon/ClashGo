@@ -15,6 +15,7 @@ plugins {
 
 dependencies {
     baselineProfile(projects.baselineprofile)
+    implementation(libs.androidsvg)
     implementation(platform(libs.koin.bom))
     implementation(libs.bundles.koin)
     implementation(libs.bundles.androidx.lifecycle)
