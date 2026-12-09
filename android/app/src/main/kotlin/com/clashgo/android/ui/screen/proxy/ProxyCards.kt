@@ -1,5 +1,6 @@
 package com.clashgo.android.ui.screen.proxy
 
+import android.icu.text.BreakIterator
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
@@ -43,6 +44,7 @@ import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -452,9 +454,11 @@ private fun GroupIcon(
     name: String,
 ) {
     var bitmap by remember(icon) { mutableStateOf<ImageBitmap?>(null) }
+    var resolved by remember(icon) { mutableStateOf(false) }
 
     LaunchedEffect(icon) {
         bitmap = icon.takeIf { it.isNotEmpty() }?.let { IconLoader.loadIcon(it) }
+        resolved = true
     }
 
     // 底色用 surface 与主色混合；纯透明色交给 squircleBackground 会画不出底板。
@@ -464,19 +468,20 @@ private fun GroupIcon(
         modifier = Modifier.size(32.dp),
         contentAlignment = Alignment.Center,
     ) {
-        val current = bitmap
-        if (current != null) {
-            Image(
-                bitmap = current,
+        val image = bitmap
+        when {
+            image != null -> Image(
+                bitmap = image,
                 contentDescription = null,
                 modifier = Modifier
                     .size(32.dp)
                     .squircleClip(8.dp),
             )
-        } else {
+            // 有图标但还没拉回来时先留空，免得首字闪一下又换成图标。
+            icon.isNotEmpty() && !resolved -> Unit
             // 订阅没带 icon 的组（以及图标拉取失败的组）用组名首字顶位，
             // 不然长列表里一排组头全靠读名字区分。
-            Box(
+            else -> Box(
                 modifier = Modifier
                     .size(32.dp)
                     .squircleBackground(tint, 8.dp),
@@ -484,6 +489,7 @@ private fun GroupIcon(
             ) {
                 Text(
                     text = groupInitial(name),
+                    modifier = Modifier.clearAndSetSemantics { },
                     fontSize = 15.sp,
                     fontWeight = FontWeight.SemiBold,
                     color = MiuixTheme.colorScheme.primary,
@@ -495,9 +501,22 @@ private fun GroupIcon(
     Spacer(Modifier.width(12.dp))
 }
 
-// 组名可能以 Emoji 或空白开头，按码点取首字符，免得截出半个代理对。
+// 组名可能以 Emoji 或空白开头：按字符簇切分，旗帜、ZWJ 组合才不会只取到半个码点；
+// 这些前缀在标题里已经显示，图标位跳过它们取第一个真正的字，免得一格里同一个 Emoji 出现两遍。
 private fun groupInitial(name: String): String {
     val trimmed = name.trimStart()
     if (trimmed.isEmpty()) return "#"
-    return String(Character.toChars(trimmed.codePointAt(0))).uppercase()
+    val iterator = BreakIterator.getCharacterInstance()
+    iterator.setText(trimmed)
+    var start = iterator.first()
+    var end = iterator.next()
+    var first: String? = null
+    while (end != BreakIterator.DONE) {
+        val cluster = trimmed.substring(start, end)
+        if (first == null) first = cluster
+        if (Character.isLetterOrDigit(cluster.codePointAt(0))) return cluster.uppercase()
+        start = end
+        end = iterator.next()
+    }
+    return (first ?: trimmed).uppercase()
 }
