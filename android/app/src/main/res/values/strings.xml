@@ -350,7 +350,6 @@
     <string name="settings_vpn_summary">Bypass private network, DNS hijacking, IPv6</string>
     <string name="settings_tun_device">TUN Device Name</string>
     <string name="settings_app_proxy">Per-App Proxy</string>
-    <string name="settings_app_proxy_summary">Select apps to proxy</string>
     <string name="settings_wifi_policy">Wi-Fi Auto Switch</string>
     <string name="settings_wifi_policy_summary">Stop service or use DIRECT on selected Wi-Fi</string>
     <string name="settings_dynamic_notification">Dynamic Notification</string>

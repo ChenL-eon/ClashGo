@@ -49,6 +49,7 @@ ICONS: dict[str, str] = {
     "MoveDown": "icons/down-small-line.svg",
     "MoveUp": "icons/up-small-line.svg",
     "Overrides": "icons/list-check-line.svg",
+    "PerAppProxy": "icons/app-window-line.svg",
     "Pin": "icons/pin-line.svg",
     "ProxyModeDirect": "icons/link-line.svg",
     "ProxyModeGlobal": "icons/globe-line.svg",

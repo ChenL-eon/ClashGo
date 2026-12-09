@@ -32,12 +32,12 @@ Tab 间走 `HorizontalPager.animateToPage`，动画约 300ms，截图前留出�
 | `settings.clash` | Clash 特性（以下五页的入口与核心日志等级） |
 | `settings.network` | 网络设置（延迟检测链接、统一延迟、局域网、IPv6、嗅探器） |
 | `settings.port_control` | 端口控制（代理端口、外部控制器） |
-| `settings.system_integration` | 系统集成（隧道模式，VPN / ROOT 设置与分应用代理的入口） |
+| `settings.system_integration` | 系统集成（隧道模式，VPN / ROOT 设置入口） |
 | `settings.dns` | DNS 配置 |
 | `settings.performance` | 性能优化（Geodata 模式、进程匹配） |
 | `settings.vpn` | VPN 设置 |
 | `settings.root` | ROOT 设置 |
-| `settings.app_proxy` | 分应用代理 |
+| `settings.app_proxy` | 分应用代理（设置首页一级入口，紧跟应用行为） |
 | `settings.overrides` | 覆写管理 |
 | `settings.file_manager` | 文件管理 |
 | `settings.app_behavior` | 应用行为（自动连接、开机重启、Wi-Fi 策略入口、通知、应用日志等级） |

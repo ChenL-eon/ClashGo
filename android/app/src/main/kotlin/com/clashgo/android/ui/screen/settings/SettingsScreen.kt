@@ -82,6 +82,7 @@ fun SettingsScreen(
     onNavigateOverrides: () -> Unit = {},
     onNavigateFileManager: () -> Unit = {},
     onNavigateAppBehavior: () -> Unit = {},
+    onNavigateAppProxy: () -> Unit = {},
     onNavigateAbout: () -> Unit = {},
     onNavigateDataManagement: () -> Unit = {},
     onNavigateAgeKey: () -> Unit = {},
@@ -244,13 +245,22 @@ fun SettingsScreen(
                     )
                     groupedCardItems(
                         keyPrefix = "settings_application",
-                        items = listOf(CardItem("appBehavior") {
-                            ArrowPreference(
-                                title = stringResource(R.string.app_behavior_title),
-                                startAction = { PreferenceIcon(AppIcons.NavSettings) },
-                                onClick = onNavigateAppBehavior,
-                            )
-                        }),
+                        items = listOf(
+                            CardItem("appBehavior") {
+                                ArrowPreference(
+                                    title = stringResource(R.string.app_behavior_title),
+                                    startAction = { PreferenceIcon(AppIcons.NavSettings) },
+                                    onClick = onNavigateAppBehavior,
+                                )
+                            },
+                            CardItem("appProxy") {
+                                ArrowPreference(
+                                    title = stringResource(R.string.settings_app_proxy),
+                                    startAction = { PreferenceIcon(AppIcons.PerAppProxy) },
+                                    onClick = onNavigateAppProxy,
+                                )
+                            },
+                        ),
                     )
                     groupedCardItems(
                         keyPrefix = "settings_maintenance",

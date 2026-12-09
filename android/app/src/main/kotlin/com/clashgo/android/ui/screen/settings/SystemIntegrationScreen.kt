@@ -33,7 +33,6 @@ fun SystemIntegrationScreen(
     onBack: () -> Unit = {},
     onNavigateVpnSettings: () -> Unit = {},
     onNavigateRootSettings: () -> Unit = {},
-    onNavigateAppProxy: () -> Unit = {},
 ) {
     val storedTunMode = storage.getString(StorageKeys.TUN_MODE, TunMode.Vpn.storageValue)
     var tunMode by remember(storedTunMode) {
@@ -100,13 +99,6 @@ fun SystemIntegrationScreen(
                         )
                     })
                 }
-                add(CardItem("appProxy") {
-                    ArrowPreference(
-                        title = stringResource(R.string.settings_app_proxy),
-                        summary = stringResource(R.string.settings_app_proxy_summary),
-                        onClick = onNavigateAppProxy,
-                    )
-                })
             },
         )
     }

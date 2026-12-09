@@ -348,7 +348,6 @@
     <string name="settings_vpn_summary">绕过私有网络、DNS 劫持、IPv6</string>
     <string name="settings_tun_device">TUN 设备名称</string>
     <string name="settings_app_proxy">分应用代理</string>
-    <string name="settings_app_proxy_summary">选择需要代理的应用</string>
     <string name="settings_wifi_policy">Wi-Fi 自动切换</string>
     <string name="settings_wifi_policy_summary">在指定 Wi-Fi 下关闭服务或改为直连</string>
     <string name="settings_dynamic_notification">动态通知</string>

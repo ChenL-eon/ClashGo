@@ -347,7 +347,6 @@
     <string name="settings_vpn_summary">繞過私人網路、DNS 攔截、IPv6</string>
     <string name="settings_tun_device">TUN 裝置名稱</string>
     <string name="settings_app_proxy">分應用程式代理</string>
-    <string name="settings_app_proxy_summary">選擇需要代理的應用程式</string>
     <string name="settings_wifi_policy">Wi-Fi 自動切換</string>
     <string name="settings_wifi_policy_summary">在指定 Wi-Fi 下停止服務或改為直連</string>
     <string name="settings_dynamic_notification">動態通知</string>

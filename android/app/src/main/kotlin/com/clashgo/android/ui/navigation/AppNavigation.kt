@@ -552,7 +552,6 @@ fun AppNavigation(
                         onBack = { navigator.pop() },
                         onNavigateVpnSettings = { navigator.push(Route.VpnSettings) },
                         onNavigateRootSettings = { navigator.push(Route.RootSettings) },
-                        onNavigateAppProxy = { navigator.push(Route.AppProxy) },
                     )
                 }
             }
@@ -782,6 +781,7 @@ private fun MainPage(
                             onNavigateOverrides = { navigator.push(Route.OverrideList) },
                             onNavigateFileManager = { navigator.push(Route.FileManager) },
                             onNavigateAppBehavior = { navigator.push(Route.AppBehavior) },
+                            onNavigateAppProxy = { navigator.push(Route.AppProxy) },
                             onNavigateAbout = { navigator.push(Route.About) },
                             onNavigateDataManagement = { navigator.push(Route.DataManagement) },
                             onNavigateAgeKey = { navigator.push(Route.AgeKey) },

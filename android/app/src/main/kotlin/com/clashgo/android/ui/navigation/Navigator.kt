@@ -18,7 +18,7 @@ class Navigator(
         when (route) {
             Route.NetworkSettings, Route.PortControl, Route.SystemIntegration,
             Route.DnsSettings, Route.PerformanceSettings -> push(Route.ClashFeatures)
-            Route.VpnSettings, Route.RootSettings, Route.AppProxy -> {
+            Route.VpnSettings, Route.RootSettings -> {
                 push(Route.ClashFeatures)
                 push(Route.SystemIntegration)
             }

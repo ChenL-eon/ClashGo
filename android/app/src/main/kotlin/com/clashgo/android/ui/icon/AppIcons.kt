@@ -40,6 +40,7 @@ object AppIcons {
     val NavSubscription: ImageVector get() = MingCuteCloudLine
     val NavSubscriptionActive: ImageVector get() = MingCuteCloudFill
     val Overrides: ImageVector get() = MingCuteListCheckLine
+    val PerAppProxy: ImageVector get() = MingCuteAppWindowLine
     val Pin: ImageVector get() = MingCutePinLine
     val ProxyModeDirect: ImageVector get() = MingCuteLinkLine
     val ProxyModeGlobal: ImageVector get() = MingCuteGlobeLine
@@ -47,6 +48,7 @@ object AppIcons {
     val QrCode: ImageVector get() = MingCuteQrcodeLine
     val Refresh: ImageVector get() = MingCuteRefresh2Line
     val Restore: ImageVector get() = MingCuteDownload2Line
+    val Route: ImageVector get() = MingCuteTransferLine
     val Search: ImageVector get() = MingCuteSearchLine
     val SearchCleanup: ImageVector get() = MingCuteCloseCircleLine
     val Settings: ImageVector get() = MingCuteSettings3Line
