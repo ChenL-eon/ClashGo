@@ -35,6 +35,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -159,7 +160,7 @@ internal fun ProxyGroupHeader(
             .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (group.icon.isNotEmpty()) GroupIcon(group.icon)
+        GroupIcon(icon = group.icon, name = group.name)
         Column(Modifier.weight(1f)) {
             Text(
                 text = group.name,
@@ -448,21 +449,55 @@ private fun ProxyNodeCard(
 @Composable
 private fun GroupIcon(
     icon: String,
+    name: String,
 ) {
     var bitmap by remember(icon) { mutableStateOf<ImageBitmap?>(null) }
 
     LaunchedEffect(icon) {
-        bitmap = IconLoader.loadIcon(icon)
+        bitmap = icon.takeIf { it.isNotEmpty() }?.let { IconLoader.loadIcon(it) }
     }
 
-    bitmap?.let { current ->
-        Image(
-            bitmap = current,
-            contentDescription = null,
-            modifier = Modifier
-                .size(32.dp)
-                .squircleClip(8.dp),
-        )
-        Spacer(Modifier.width(12.dp))
+    // 底色用 surface 与主色混合；纯透明色交给 squircleBackground 会画不出底板。
+    val tint = lerp(MiuixTheme.colorScheme.surface, MiuixTheme.colorScheme.primary, 0.16f)
+
+    Box(
+        modifier = Modifier.size(32.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        val current = bitmap
+        if (current != null) {
+            Image(
+                bitmap = current,
+                contentDescription = null,
+                modifier = Modifier
+                    .size(32.dp)
+                    .squircleClip(8.dp),
+            )
+        } else {
+            // 订阅没带 icon 的组（以及图标拉取失败的组）用组名首字顶位，
+            // 不然长列表里一排组头全靠读名字区分。
+            Box(
+                modifier = Modifier
+                    .size(32.dp)
+                    .squircleBackground(tint, 8.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = groupInitial(name),
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MiuixTheme.colorScheme.primary,
+                    maxLines = 1,
+                )
+            }
+        }
     }
+    Spacer(Modifier.width(12.dp))
+}
+
+// 组名可能以 Emoji 或空白开头，按码点取首字符，免得截出半个代理对。
+private fun groupInitial(name: String): String {
+    val trimmed = name.trimStart()
+    if (trimmed.isEmpty()) return "#"
+    return String(Character.toChars(trimmed.codePointAt(0))).uppercase()
 }
