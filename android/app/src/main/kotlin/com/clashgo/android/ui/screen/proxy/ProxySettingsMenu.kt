@@ -43,15 +43,11 @@ internal fun ProxySettingsMenu(
     mode: String,
     groupTabs: Boolean,
     onGroupTabsChange: (Boolean) -> Unit,
-    columnCount: Int,
-    onColumnCountChange: (Int) -> Unit,
     nodeSize: Int,
     onNodeSizeChange: (Int) -> Unit,
     onScrollToSelected: () -> Unit,
     hideUnavailable: Boolean,
     onHideUnavailableChange: (Boolean) -> Unit,
-    closeConnectionsOnSwitch: Boolean,
-    onCloseConnectionsOnSwitchChange: (Boolean) -> Unit,
     showGlobalGroup: Boolean,
     onShowGlobalGroupChange: (Boolean) -> Unit,
     sortOption: Int,
@@ -63,11 +59,6 @@ internal fun ProxySettingsMenu(
         0 to stringResource(R.string.proxy_sort_default),
         2 to stringResource(R.string.proxy_sort_delay),
         1 to stringResource(R.string.proxy_sort_name),
-    )
-    val layoutChoices = listOf(
-        1 to stringResource(R.string.proxy_layout_compact),
-        2 to stringResource(R.string.proxy_layout_standard),
-        3 to stringResource(R.string.proxy_layout_loose),
     )
     val sizeChoices = listOf(
         0 to stringResource(R.string.proxy_size_compact),
@@ -108,17 +99,6 @@ internal fun ProxySettingsMenu(
                     },
                 ),
                 DropdownItem(
-                    text = stringResource(R.string.proxy_layout_title),
-                    icon = menuIcon(AppIcons.Layers),
-                    children = layoutChoices.map { (columns, label) ->
-                        DropdownItem(
-                            text = label,
-                            selected = columnCount == columns,
-                            onClick = { if (columnCount != columns) onColumnCountChange(columns) },
-                        )
-                    },
-                ),
-                DropdownItem(
                     text = stringResource(R.string.proxy_size_title),
                     icon = menuIcon(AppIcons.Appearance),
                     children = sizeChoices.map { (size, label) ->
@@ -134,12 +114,6 @@ internal fun ProxySettingsMenu(
                     icon = menuIcon(AppIcons.DarkMode),
                     selected = hideUnavailable,
                     onClick = { onHideUnavailableChange(!hideUnavailable) },
-                ),
-                DropdownItem(
-                    text = stringResource(R.string.proxy_close_connections_on_switch),
-                    icon = menuIcon(AppIcons.Refresh),
-                    selected = closeConnectionsOnSwitch,
-                    onClick = { onCloseConnectionsOnSwitchChange(!closeConnectionsOnSwitch) },
                 ),
                 DropdownItem(
                     text = stringResource(R.string.proxy_show_global_group),

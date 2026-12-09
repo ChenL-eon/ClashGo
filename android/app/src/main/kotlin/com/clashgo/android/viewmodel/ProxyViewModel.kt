@@ -94,9 +94,6 @@ class ProxyViewModel(
     private val _sortOption = MutableStateFlow(loadInitialSortOption())
     val sortOption: StateFlow<Int> = _sortOption.asStateFlow()
 
-    private val _columnCount = MutableStateFlow(loadInitialColumnCount())
-    val columnCount: StateFlow<Int> = _columnCount.asStateFlow()
-
     private val _nodeSize = MutableStateFlow(loadInitialNodeSize())
     val nodeSize: StateFlow<Int> = _nodeSize.asStateFlow()
 
@@ -143,8 +140,6 @@ class ProxyViewModel(
     private val _hideUnavailableNodes = MutableStateFlow(loadInitialHideUnavailable())
     val hideUnavailableNodes: StateFlow<Boolean> = _hideUnavailableNodes.asStateFlow()
 
-    private val _closeConnectionsOnSwitch = MutableStateFlow(loadInitialCloseConnectionsOnSwitch())
-
     private class Session(
         val repository: MihomoRepository?,
         val uuid: String?,
@@ -178,26 +173,23 @@ class ProxyViewModel(
         return stored - stored % 2
     }
 
-    fun updateColumnCount(count: Int) {
-        val columns = count.coerceIn(1, 3)
-        _columnCount.value = columns
-        storage?.putString(StorageKeys.PROXY_NODE_COLUMNS, columns.toString())
-    }
-
-    private fun loadInitialColumnCount(): Int {
-        val stored = storage?.getString(StorageKeys.PROXY_NODE_COLUMNS, "0")?.toIntOrNull()
-        if (stored != null && stored in 1..3) return stored
-        return if (storage?.getString(StorageKeys.PROXY_NODE_SINGLE_COLUMN, "false") == "true") 1 else 2
-    }
-
     fun updateNodeSize(size: Int) {
         val value = size.coerceIn(0, 2)
         _nodeSize.value = value
         storage?.putString(StorageKeys.PROXY_NODE_SIZE, value.toString())
     }
 
-    private fun loadInitialNodeSize(): Int =
-        storage?.getString(StorageKeys.PROXY_NODE_SIZE, "1")?.toIntOrNull()?.coerceIn(0, 2) ?: 1
+    // 尺寸同时是列数偏好，旧版本分开存列数，迁移时按列数折算成对应的尺寸。
+    private fun loadInitialNodeSize(): Int {
+        storage?.getString(StorageKeys.PROXY_NODE_SIZE, "")?.toIntOrNull()?.let { return it.coerceIn(0, 2) }
+        val legacyColumns = storage?.getString(StorageKeys.PROXY_NODE_COLUMNS, "")?.toIntOrNull()?.takeIf { it in 1..3 }
+            ?: if (storage?.getString(StorageKeys.PROXY_NODE_SINGLE_COLUMN, "false") == "true") 1 else null
+        return when (legacyColumns) {
+            3 -> 0
+            1 -> 2
+            else -> 1
+        }
+    }
 
     fun updateHideUnavailableNodes(enabled: Boolean) {
         _hideUnavailableNodes.value = enabled
@@ -215,14 +207,8 @@ class ProxyViewModel(
     private fun loadInitialShowGlobalGroup(): Boolean =
         storage?.getString(StorageKeys.PROXY_SHOW_GLOBAL_GROUP, "true") != "false"
 
-    val closeConnectionsOnSwitch: StateFlow<Boolean> = _closeConnectionsOnSwitch.asStateFlow()
-
-    fun updateCloseConnectionsOnSwitch(enabled: Boolean) {
-        _closeConnectionsOnSwitch.value = enabled
-        storage?.putString(StorageKeys.PROXY_CLOSE_ON_SWITCH, if (enabled) "true" else "false")
-    }
-
-    private fun loadInitialCloseConnectionsOnSwitch(): Boolean =
+    // 开关在「设置 → 应用行为」维护，切换节点时现读，设置页改完回代理页即生效，不用重启应用。
+    private fun closeConnectionsOnSwitch(): Boolean =
         storage?.getString(StorageKeys.PROXY_CLOSE_ON_SWITCH, "true") != "false"
 
     init {
@@ -560,7 +546,7 @@ class ProxyViewModel(
                             .toPersistentList(),
                     )
                     current.uuid?.let { proxySelections?.select(it, group, proxy) }
-                    if (_closeConnectionsOnSwitch.value) {
+                    if (closeConnectionsOnSwitch()) {
                         current.scope.launch { closeGroupConnections(current, group) }
                     }
                 }.onFailure {
@@ -599,7 +585,7 @@ class ProxyViewModel(
                 result.onSuccess {
                     current.uuid?.let { proxySelections?.clear(it, group) }
                     loadRuntimeProxies(current)
-                    if (_closeConnectionsOnSwitch.value) {
+                    if (closeConnectionsOnSwitch()) {
                         current.scope.launch { closeGroupConnections(current, group) }
                     }
                 }.onFailure {

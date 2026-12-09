@@ -178,14 +178,11 @@
     <string name="proxy_hide_unavailable">僅顯示可用節點</string>
     <string name="proxy_hide_timeout">隱藏逾時代理</string>
     <string name="proxy_close_connections_on_switch">切換後中斷舊連線</string>
+    <string name="proxy_close_connections_on_switch_summary">切換節點時中斷該群組已建立的連線，關閉後舊連線會繼續走原節點。</string>
     <string name="proxy_scroll_to_selected">滾動到已選</string>
     <string name="proxy_style_title">風格</string>
     <string name="proxy_style_tabs">標籤頁</string>
     <string name="proxy_style_list">列表</string>
-    <string name="proxy_layout_title">佈局</string>
-    <string name="proxy_layout_compact">緊湊</string>
-    <string name="proxy_layout_standard">標準</string>
-    <string name="proxy_layout_loose">寬鬆</string>
     <string name="proxy_size_title">尺寸</string>
     <string name="proxy_size_compact">緊湊</string>
     <string name="proxy_size_standard">標準</string>

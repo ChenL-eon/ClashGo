@@ -46,6 +46,9 @@ fun AppBehaviorScreen(
     var isRestartAfterUpdateEnabled by remember {
         mutableStateOf(storage.getString(StorageKeys.RESTART_AFTER_PROFILE_UPDATE, "true") != "false")
     }
+    var isCloseConnectionsOnSwitchEnabled by remember {
+        mutableStateOf(storage.getString(StorageKeys.PROXY_CLOSE_ON_SWITCH, "true") != "false")
+    }
     var isDynamicNotificationEnabled by remember {
         mutableStateOf(storage.getString(StorageKeys.DYNAMIC_NOTIFICATION, "true") != "false")
     }
@@ -129,6 +132,17 @@ fun AppBehaviorScreen(
                         onCheckedChange = { checked ->
                             storage.putString(StorageKeys.RESTART_AFTER_PROFILE_UPDATE, checked.toString())
                             isRestartAfterUpdateEnabled = checked
+                        },
+                    )
+                })
+                add(CardItem("closeConnectionsOnSwitch") {
+                    SwitchPreference(
+                        title = stringResource(R.string.proxy_close_connections_on_switch),
+                        summary = stringResource(R.string.proxy_close_connections_on_switch_summary),
+                        checked = isCloseConnectionsOnSwitchEnabled,
+                        onCheckedChange = { checked ->
+                            storage.putString(StorageKeys.PROXY_CLOSE_ON_SWITCH, checked.toString())
+                            isCloseConnectionsOnSwitchEnabled = checked
                         },
                     )
                 })

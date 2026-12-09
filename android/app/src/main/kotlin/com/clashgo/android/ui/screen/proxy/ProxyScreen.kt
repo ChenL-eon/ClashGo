@@ -82,11 +82,11 @@ fun ProxyScreen(
         }
     }
     val sortOption = viewModel?.sortOption?.collectAsStateWithLifecycle()?.value ?: 0
-    val columnCount = viewModel?.columnCount?.collectAsStateWithLifecycle()?.value ?: 2
     val nodeSize = viewModel?.nodeSize?.collectAsStateWithLifecycle()?.value ?: 1
+    // 尺寸同时决定列数：紧凑排三列、标准两列、宽松一列，卡片留白与列宽一起变化。
+    val columnCount = columnsForNodeSize(nodeSize)
     val groupTabs = viewModel?.groupTabs?.collectAsStateWithLifecycle()?.value != false
     val hideUnavailable = viewModel?.hideUnavailableNodes?.collectAsStateWithLifecycle()?.value == true
-    val closeConnectionsOnSwitch = viewModel?.closeConnectionsOnSwitch?.collectAsStateWithLifecycle()?.value != false
     val showGlobalGroup = viewModel?.showGlobalGroup?.collectAsStateWithLifecycle()?.value != false
     val scrollBehavior = MiuixScrollBehavior()
     val globalModeActive = uiState.mode == ProxyViewModel.MODE_GLOBAL
@@ -201,8 +201,6 @@ fun ProxyScreen(
                                     mode = mode,
                                     groupTabs = groupTabs,
                                     onGroupTabsChange = { viewModel?.updateGroupTabs(it) },
-                                    columnCount = columnCount,
-                                    onColumnCountChange = { viewModel?.updateColumnCount(it) },
                                     nodeSize = nodeSize,
                                     onNodeSizeChange = { viewModel?.updateNodeSize(it) },
                                     onScrollToSelected = {
@@ -211,8 +209,6 @@ fun ProxyScreen(
                                     },
                                     hideUnavailable = hideUnavailable,
                                     onHideUnavailableChange = { viewModel?.updateHideUnavailableNodes(it) },
-                                    closeConnectionsOnSwitch = closeConnectionsOnSwitch,
-                                    onCloseConnectionsOnSwitchChange = { viewModel?.updateCloseConnectionsOnSwitch(it) },
                                     showGlobalGroup = showGlobalGroup,
                                     onShowGlobalGroupChange = { viewModel?.updateShowGlobalGroup(it) },
                                     sortOption = sortOption,
@@ -445,6 +441,12 @@ fun ProxyScreen(
             }
         }
     }
+}
+
+private fun columnsForNodeSize(nodeSize: Int): Int = when (nodeSize) {
+    0 -> 3
+    2 -> 1
+    else -> 2
 }
 
 private fun filterGroups(

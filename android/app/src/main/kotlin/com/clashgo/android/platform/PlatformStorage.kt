@@ -57,6 +57,7 @@ object StorageKeys {
 
     const val PROXY_NODE_SORT_OPTION = "proxy_node_sort_option"
 
+    // 旧版把列数单独存，现由 PROXY_NODE_SIZE 表达，这两项只留给启动时迁移。
     const val PROXY_NODE_SINGLE_COLUMN = "proxy_node_single_column"
 
     const val PROXY_NODE_COLUMNS = "proxy_node_columns"
