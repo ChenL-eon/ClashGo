@@ -87,5 +87,8 @@
 **/*.jks
 **/*.keystore
 /android/app/src/main/jniLibs/
-/android/app/src/main/assets/
+# 地理数据由构建脚本下载，不入库；随包的「默认」覆写在 overrides/ 下，需要入库。
+/android/app/src/main/assets/*
+!/android/app/src/main/assets/overrides/
+!/android/app/src/main/assets/overrides/*.js
 /android/app/release/

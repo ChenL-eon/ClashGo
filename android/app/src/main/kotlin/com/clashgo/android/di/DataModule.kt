@@ -13,6 +13,7 @@ import com.clashgo.android.data.repository.ProfileProcessor
 import com.clashgo.android.data.repository.RuleOverrideRepositoryImpl
 import com.clashgo.android.data.repository.SubscriptionProxyResolver
 import com.clashgo.android.data.repository.SubscriptionRepositoryImpl
+import com.clashgo.android.data.store.DefaultOverrideSeeder
 import com.clashgo.android.data.store.OverrideProfileStore
 import com.clashgo.android.data.store.ProfileTransformWriter
 import com.clashgo.android.data.store.ProxySelectionStore
@@ -42,6 +43,15 @@ val dataModule = module {
     single { SubscriptionStore(get(), get()) }
     single { ProxySelectionStore(get(), get()) }
     single { OverrideProfileStore(get(), get()) }
+    single {
+        DefaultOverrideSeeder(
+            context = androidContext(),
+            storage = get(),
+            store = get(),
+            defaultName = androidContext().getString(R.string.override_default_name),
+            scope = get(),
+        )
+    }
     single { RuleOverrideStore(get(), get()) }
     single { ProfileTransformWriter(get(), get(), get()) }
     single { OfflineProxyRepository(androidContext(), get(), get(), get()) }

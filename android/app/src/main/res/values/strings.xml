@@ -626,6 +626,7 @@
 
     <!-- Overrides -->
     <string name="override_title">Overrides</string>
+    <string name="override_default_name">Default</string>
     <string name="settings_overrides_summary">Manage YAML and JavaScript overrides used by subscriptions</string>
     <string name="override_add">Add Override</string>
     <string name="override_edit">Edit Override</string>

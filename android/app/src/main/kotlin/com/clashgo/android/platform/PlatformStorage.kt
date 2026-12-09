@@ -20,6 +20,9 @@ object StorageKeys {
 
     const val ACTIVE_PROFILE_NAME = "active_profile_name"
 
+    // 内置「默认」覆写只注入一次，之后删除不再复活。
+    const val OVERRIDE_DEFAULT_SEEDED = "override_default_seeded"
+
     const val RESTART_AFTER_PROFILE_UPDATE = "restart_after_profile_update"
 
     const val WIFI_POLICY_ENABLED = "wifi_policy_enabled"

@@ -10,6 +10,7 @@ import com.clashgo.android.data.api.MihomoConnectionManager
 import com.clashgo.android.data.backup.BackupRestoreRecovery
 import com.clashgo.android.data.bridge.RustBackend
 import com.clashgo.android.data.bridge.ClashGoCoreBridge
+import com.clashgo.android.data.store.DefaultOverrideSeeder
 import com.clashgo.android.di.androidAppModule
 import com.clashgo.android.di.androidPlatformModule
 import com.clashgo.android.di.dataModule
@@ -43,6 +44,8 @@ class ClashGoApplication : Application() {
     private val autoDelayTester: AutoDelayTester by inject()
 
     private val storage: PlatformStorage by inject()
+
+    private val defaultOverrideSeeder: DefaultOverrideSeeder by inject()
 
     override fun attachBaseContext(base: Context) {
         val language = readAppLanguage(base, PlatformStorage(base))
@@ -85,6 +88,8 @@ class ClashGoApplication : Application() {
         thread(name = "geodata-extract") { ProfileFileOps.extractGeodata(this) }
         updateScheduler.start()
         autoDelayTester.start()
+        // 首次启动注入随包的「默认」覆写；已在覆写列表里的用户不会被动到。
+        defaultOverrideSeeder.seed()
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
             val enable = storage.getString(StorageKeys.PREDICTIVE_BACK, "false") == "true"

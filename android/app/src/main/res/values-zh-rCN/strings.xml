@@ -624,6 +624,7 @@
 
     <!-- Overrides -->
     <string name="override_title">覆写</string>
+    <string name="override_default_name">默认</string>
     <string name="settings_overrides_summary">管理订阅使用的 YAML 与 JavaScript 覆写</string>
     <string name="override_add">添加覆写</string>
     <string name="override_edit">编辑覆写</string>

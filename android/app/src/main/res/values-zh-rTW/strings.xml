@@ -623,6 +623,7 @@
 
     <!-- Overrides -->
     <string name="override_title">覆寫</string>
+    <string name="override_default_name">預設</string>
     <string name="settings_overrides_summary">管理訂閱使用的 YAML 與 JavaScript 覆寫</string>
     <string name="override_add">新增覆寫</string>
     <string name="override_edit">編輯覆寫</string>
