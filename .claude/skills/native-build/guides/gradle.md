@@ -12,9 +12,9 @@ build 的 `--jobs` 默认 12，范围 1～64，实际命令透传 `--max-workers
 
 发布工作流使用 GitHub 缓存：工具链按周刷新，GeoIP 按天刷新且不跨日期回退；Go 缓存按 ABI、工具链、依赖与源码分键。Gradle 缓存按 ABI、周与提交保存，回退到同架构缓存；任务输入决定是否复用 `GoBuildTask` 的库与头文件，拉取请求只恢复缓存。
 
-内核子模块锁定 YuKongA/mihomo 的 `Mishka` 原始提交，独有修复存放在 `scripts/build_support/patches/mihomo-*.patch`。`build_support.patching` 按文件名排序应用：`prebuild.py` 在同步子模块后调用，`build.py` 每次编译前调用；反向检查通过表示已生效，正向检查失败则停止并提示补丁名。子模块工作区中的补丁结果是正常状态，不能当作无关改动丢弃。
+内核子模块锁定官方 MetaCubeX/mihomo tag，Android 专属修复与本地修复存放在 `scripts/build_support/patches/mihomo-*.patch`。`build_support.patching` 按文件名排序应用：`prebuild.py` 在同步子模块后调用，`build.py` 每次编译前调用；反向检查通过表示已生效，正向检查失败则停止并提示补丁名。子模块工作区中的补丁结果是正常状态，不能当作无关改动丢弃。
 
-独有修复：`hub/route/common.go` 仅在 `RawPath` 非空时解码路由参数，避免节点名中的转义文本被二次解码。更新上游时保留这项语义，删除上游已吸收的补丁，并更新 `mihomo.version`、应用 Go 模块依赖与子模块指针；应用前验证干净源码，重复执行验证幂等性，两个 ABI 都完成完整构建。
+独有修复：`hub/route/common.go` 仅在 `RawPath` 非空时解码路由参数，避免节点名中的转义文本被二次解码；`mihomo-android-config.patch` 提供 `--override-json`、mishka DNS 默认值、`AppendSystemDNS` 与 Android 系统 DNS 同步；`mihomo-android-tun.patch` 保留 fd 模式 `forwarderBindInterface`、TUN fd 复制和 Android 包名/白名单行为。更新上游时保留这些语义，删除上游已吸收的补丁，并更新 `mihomo.version`、应用 Go 模块依赖与子模块指针；应用前验证干净源码，重复执行验证幂等性，两个 ABI 都完成完整构建。
 
 `prebuild.py` 首次下载最新稳定版 Go 到 `build/go/` 并校验官方 SHA256，日常构建离线复用；`--refresh-go` 检查更新，本地与发布工作流共用这套流程。`go.mod` 的兼容级别不能当作实际编译器版本。
 

@@ -236,6 +236,6 @@ python scripts/build.py --dev
 本项目使用 [GPL-3.0](../../LICENSE) 许可证，第三方项目继续遵循各自的许可证。
 
 - [Mishka](https://github.com/YuKongA/Mishka) —— 直接上游
-- [mihomo](https://github.com/MetaCubeX/mihomo) —— 代理内核，通过 [mihomo 子模块](https://github.com/YuKongA/mihomo)集成
+- [mihomo](https://github.com/MetaCubeX/mihomo) —— 代理内核，以官方 tag 集成并叠加本地补丁
 - [miuix](https://github.com/miuix-kotlin-multiplatform/miuix) —— Compose 界面组件
 - [scripta](https://github.com/YuKongA/scripta) —— 配置编辑器子模块

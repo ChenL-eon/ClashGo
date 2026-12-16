@@ -237,6 +237,6 @@ Submit changes to `beta`. Promote reviewed changes from `beta` to `main` for a s
 This project is licensed under [GPL-3.0](LICENSE). Third-party projects retain their own licenses.
 
 - [Mishka](https://github.com/YuKongA/Mishka) — direct upstream
-- [mihomo](https://github.com/MetaCubeX/mihomo) — proxy core; integrated through the [mihomo submodule](https://github.com/YuKongA/mihomo)
+- [mihomo](https://github.com/MetaCubeX/mihomo) — proxy core, integrated as an official tag with local patches
 - [miuix](https://github.com/miuix-kotlin-multiplatform/miuix) — Compose UI components
 - [scripta](https://github.com/YuKongA/scripta) — configuration editor submodule

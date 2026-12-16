@@ -1,0 +1,163 @@
+diff --git a/listener/listener.go b/listener/listener.go
+index 3a0a8aad..3875a223 100644
+--- a/listener/listener.go
++++ b/listener/listener.go
+@@ -81,6 +81,13 @@ func GetTunConf() LC.Tun {
+ 	return tunLister.Config()
+ }
+ 
++// LastTunConf 可能记录失败的配置，就绪判断必须查看实际 listener。
++func TunListenerReady() bool {
++	tunMux.Lock()
++	defer tunMux.Unlock()
++	return tunLister != nil
++}
++
+ func GetTuicConf() LC.TuicServer {
+ 	if tuicListener == nil {
+ 		return LC.TuicServer{Enable: false}
+diff --git a/listener/sing_tun/server.go b/listener/sing_tun/server.go
+index db36b7f7..3feca163 100644
+--- a/listener/sing_tun/server.go
++++ b/listener/sing_tun/server.go
+@@ -157,7 +157,7 @@ func New(options LC.Tun, tunnel C.Tunnel, additions ...inbound.Addition) (l *Lis
+ 	if options.FileDescriptor > 0 {
+ 		if tunnelName, err := getTunnelName(int32(options.FileDescriptor)); err == nil {
+ 			tunName = tunnelName // sing-tun must have the truth tun interface name even it from a fd
+-			//forwarderBindInterface = true
++			forwarderBindInterface = true
+ 			log.Debugln("[TUN] use tun name %s for fd %d", tunnelName, options.FileDescriptor)
+ 		} else {
+ 			log.Warnln("[TUN] get tun name failed for fd %d, fallback to use tun interface name %s", options.FileDescriptor, tunName)
+diff --git a/listener/sing_tun/server_android.go b/listener/sing_tun/server_android.go
+index f180bd30..1a75d0c4 100644
+--- a/listener/sing_tun/server_android.go
++++ b/listener/sing_tun/server_android.go
+@@ -1,4 +1,4 @@
+-//go:build android && !cmfa
++//go:build android && (!cmfa || mishka)
+ 
+ package sing_tun
+ 
+@@ -8,7 +8,6 @@ import (
+ 
+ 	"github.com/metacubex/mihomo/component/process"
+ 	"github.com/metacubex/mihomo/constant"
+-	"github.com/metacubex/mihomo/constant/features"
+ 	"github.com/metacubex/mihomo/log"
+ 
+ 	"github.com/metacubex/sing-tun"
+@@ -47,6 +46,12 @@ func getPackageManager() (tun.PackageManager, error) {
+ }
+ 
+ func (l *Listener) buildAndroidRules(tunOptions *tun.Options) error {
++	if tunOptions.FileDescriptor > 0 {
++		return nil
++	}
++	if len(tunOptions.IncludePackage) == 0 && len(tunOptions.ExcludePackage) == 0 {
++		return nil
++	}
+ 	packageManager, err := getPackageManager()
+ 	if err != nil {
+ 		return err
+@@ -71,7 +76,5 @@ func findPackageName(metadata *constant.Metadata) (string, error) {
+ }
+ 
+ func init() {
+-	if !features.CMFA {
+-		process.DefaultPackageNameResolver = findPackageName
+-	}
++	process.DefaultPackageNameResolver = findPackageName
+ }
+diff --git a/listener/sing_tun/server_mishka_android.go b/listener/sing_tun/server_mishka_android.go
+new file mode 100644
+index 00000000..dd3bdbe1
+--- /dev/null
++++ b/listener/sing_tun/server_mishka_android.go
+@@ -0,0 +1,25 @@
++//go:build mishka
++
++package sing_tun
++
++import (
++	tun "github.com/metacubex/sing-tun"
++	"golang.org/x/sys/unix"
++)
++
++// fd 是 runtime 的稳定来源，listener 只持有副本；重建栈不能关掉下一次 reload 要用的 fd。
++func tunNew(options tun.Options) (tun.Tun, error) {
++	if options.FileDescriptor == 0 {
++		return tun.New(options)
++	}
++	fd, err := unix.FcntlInt(uintptr(options.FileDescriptor), unix.F_DUPFD_CLOEXEC, 0)
++	if err != nil {
++		return nil, err
++	}
++	options.FileDescriptor = fd
++	device, err := tun.New(options)
++	if err != nil {
++		_ = unix.Close(fd)
++	}
++	return device, err
++}
+diff --git a/listener/sing_tun/server_mishka_android_test.go b/listener/sing_tun/server_mishka_android_test.go
+new file mode 100644
+index 00000000..7adfd5c4
+--- /dev/null
++++ b/listener/sing_tun/server_mishka_android_test.go
+@@ -0,0 +1,36 @@
++//go:build mishka
++
++package sing_tun
++
++import (
++	"io"
++	"os"
++	"testing"
++
++	tun "github.com/metacubex/sing-tun"
++)
++
++func TestVPNTUNRecreationKeepsSourceDescriptor(t *testing.T) {
++	reader, writer, err := os.Pipe()
++	if err != nil {
++		t.Fatal(err)
++	}
++	defer reader.Close()
++	defer writer.Close()
++	for _, value := range []byte{1, 2} {
++		device, err := tunNew(tun.Options{FileDescriptor: int(reader.Fd())})
++		if err != nil {
++			t.Fatal(err)
++		}
++		if err := device.Close(); err != nil {
++			t.Fatal(err)
++		}
++		if _, err := writer.Write([]byte{value}); err != nil {
++			t.Fatalf("listener close invalidated runtime fd: %v", err)
++		}
++		var got [1]byte
++		if _, err := io.ReadFull(reader, got[:]); err != nil || got[0] != value {
++			t.Fatalf("runtime fd after recreation: got=%v err=%v", got, err)
++		}
++	}
++}
+diff --git a/listener/sing_tun/server_notandroid.go b/listener/sing_tun/server_notandroid.go
+index e393d4ca..6cf9023b 100644
+--- a/listener/sing_tun/server_notandroid.go
++++ b/listener/sing_tun/server_notandroid.go
+@@ -1,4 +1,4 @@
+-//go:build !android || cmfa
++//go:build !android || (cmfa && !mishka)
+ 
+ package sing_tun
+ 
+diff --git a/listener/sing_tun/server_notwindows.go b/listener/sing_tun/server_notwindows.go
+index eda79dc0..2554fa31 100644
+--- a/listener/sing_tun/server_notwindows.go
++++ b/listener/sing_tun/server_notwindows.go
+@@ -1,3 +1,3 @@
+-//go:build !windows
++//go:build !windows && !(android && mishka)
+ 
+ package sing_tun

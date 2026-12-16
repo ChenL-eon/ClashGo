@@ -1,0 +1,346 @@
+diff --git a/component/resolver/resolver.go b/component/resolver/resolver.go
+index e87a9103..934a68b7 100644
+--- a/component/resolver/resolver.go
++++ b/component/resolver/resolver.go
+@@ -102,8 +102,15 @@ func ResolveIPv4(ctx context.Context, host string) (netip.Addr, error) {
+ 	return ResolveIPv4WithResolver(ctx, host, DefaultResolver)
+ }
+ 
+-// LookupIPv6WithResolver same as LookupIPv6, but with a resolver
+ func LookupIPv6WithResolver(ctx context.Context, host string, r Resolver) ([]netip.Addr, error) {
++	if ip, err := netip.ParseAddr(host); err == nil {
++		ip = ip.Unmap()
++		if ip.Is6() {
++			return []netip.Addr{ip}, nil
++		}
++		return nil, ErrIPVersion
++	}
++
+ 	if DisableIPv6 {
+ 		return nil, ErrIPv6Disabled
+ 	}
+@@ -116,14 +123,6 @@ func LookupIPv6WithResolver(ctx context.Context, host string, r Resolver) ([]net
+ 		}
+ 	}
+ 
+-	if ip, err := netip.ParseAddr(host); err == nil {
+-		ip = ip.Unmap()
+-		if ip.Is6() {
+-			return []netip.Addr{ip}, nil
+-		}
+-		return nil, ErrIPVersion
+-	}
+-
+ 	if r != nil && r.Invalid() {
+ 		return r.LookupIPv6(ctx, host)
+ 	}
+@@ -151,8 +150,12 @@ func ResolveIPv6(ctx context.Context, host string) (netip.Addr, error) {
+ 	return ResolveIPv6WithResolver(ctx, host, DefaultResolver)
+ }
+ 
+-// LookupIPWithResolver same as LookupIP, but with a resolver
+ func LookupIPWithResolver(ctx context.Context, host string, r Resolver) ([]netip.Addr, error) {
++	if ip, err := netip.ParseAddr(host); err == nil {
++		ip = ip.Unmap()
++		return []netip.Addr{ip}, nil
++	}
++
+ 	if node, ok := DefaultHosts.Search(host, false); ok {
+ 		return node.IPs, nil
+ 	}
+@@ -166,11 +169,6 @@ func LookupIPWithResolver(ctx context.Context, host string, r Resolver) ([]netip
+ 		return LookupIPv4WithResolver(ctx, host, r)
+ 	}
+ 
+-	if ip, err := netip.ParseAddr(host); err == nil {
+-		ip = ip.Unmap()
+-		return []netip.Addr{ip}, nil
+-	}
+-
+ 	return SystemResolver.LookupIP(ctx, host)
+ }
+ 
+diff --git a/config/config.go b/config/config.go
+index a993c153..fc401a1f 100644
+--- a/config/config.go
++++ b/config/config.go
+@@ -1,11 +1,13 @@
+ package config
+ 
+ import (
++	"encoding/json"
+ 	"errors"
+ 	"fmt"
+ 	"net"
+ 	"net/netip"
+ 	"net/url"
++	"os"
+ 	"path/filepath"
+ 	"strings"
+ 	"time"
+@@ -473,6 +475,14 @@ type RawConfig struct {
+ 	ClashForAndroid RawClashForAndroid `yaml:"clash-for-android" json:"clash-for-android"`
+ }
+ 
++// OverrideJSONPath points to an optional JSON file whose fields override the parsed RawConfig.
++// Set via the --override-json CLI flag (see main.go).
++var OverrideJSONPath string
++
++// mishkaPatch is an optional hook applied after override JSON has been merged.
++// Registered via init() in patch_mishka.go when built with the mishka tag; nil otherwise.
++var mishkaPatch func(cfg *RawConfig)
++
+ // Parse config
+ func Parse(buf []byte) (*Config, error) {
+ 	rawCfg, err := UnmarshalRawConfig(buf)
+@@ -480,6 +490,20 @@ func Parse(buf []byte) (*Config, error) {
+ 		return nil, err
+ 	}
+ 
++	if OverrideJSONPath != "" {
++		if data, err := os.ReadFile(OverrideJSONPath); err == nil && len(data) > 0 {
++			if err := json.Unmarshal(data, rawCfg); err != nil {
++				log.Warnln("Apply override.json failed: %s", err.Error())
++			}
++		} else if err != nil {
++			log.Warnln("Read override.json failed: %s", err.Error())
++		}
++	}
++
++	if mishkaPatch != nil {
++		mishkaPatch(rawCfg)
++	}
++
+ 	return ParseRawConfig(rawCfg)
+ }
+ 
+diff --git a/config/patch_mishka.go b/config/patch_mishka.go
+new file mode 100644
+index 00000000..b045a6d1
+--- /dev/null
++++ b/config/patch_mishka.go
+@@ -0,0 +1,91 @@
++//go:build mishka
++
++package config
++
++import (
++	"slices"
++
++	C "github.com/metacubex/mihomo/constant"
++)
++
++var (
++	mishkaDefaultNameServers = []string{
++		"223.5.5.5",
++		"119.29.29.29",
++		"8.8.4.4",
++		"1.0.0.1",
++	}
++	mishkaDefaultFakeIPFilter = []string{
++		// STUN
++		"+.stun.*.*",
++		"+.stun.*.*.*",
++		"+.stun.*.*.*.*",
++		"+.stun.*.*.*.*.*",
++		// Google Voices
++		"lens.l.google.com",
++		// Nintendo Switch STUN
++		"*.n.n.srv.nintendo.net",
++		// PlayStation STUN
++		"+.stun.playstation.net",
++		// Xbox
++		"xbox.*.*.microsoft.com",
++		"*.*.xboxlive.com",
++		// Microsoft Captive Portal
++		"*.msftncsi.com",
++		"*.msftconnecttest.com",
++		// Bilibili CDN
++		"*.mcdn.bilivideo.cn",
++		// Windows default LAN workgroup
++		"WORKGROUP",
++	}
++	mishkaDefaultFakeIPRange = "28.0.0.0/8"
++)
++
++func init() {
++	mishkaPatch = patchMishka
++}
++
++// 未启用 DNS 时补 fake-ip 配置，否则 TUN 接管查询后无人应答。
++// AppendSystemDNS 把 system:// 加入主 nameserver 并发查询，并非失败后才回退。
++// fd 模式只保留 Android 可用的 TUN 字段。
++func patchMishka(cfg *RawConfig) {
++	if !cfg.DNS.Enable {
++		cfg.DNS = DefaultRawConfig().DNS
++		cfg.DNS.Enable = true
++		cfg.DNS.NameServer = mishkaDefaultNameServers
++		cfg.DNS.EnhancedMode = C.DNSFakeIP
++		cfg.DNS.FakeIPRange = mishkaDefaultFakeIPRange
++		cfg.DNS.FakeIPFilter = mishkaDefaultFakeIPFilter
++		cfg.ClashForAndroid.AppendSystemDNS = true
++	}
++	if cfg.ClashForAndroid.AppendSystemDNS && !slices.Contains(cfg.DNS.NameServer, "system://") && !slices.Contains(cfg.DNS.NameServer, "system") {
++		cfg.DNS.NameServer = append(cfg.DNS.NameServer, "system://")
++	}
++
++	// ROOT 模式（fd == 0）走 mihomo TUN（netlink + tun.New()）路径。
++	if cfg.Tun.FileDescriptor > 0 {
++		cfg.Interface = ""
++		cfg.RoutingMark = 0
++		cfg.ExternalControllerTLS = ""
++		cfg.Listeners = slices.DeleteFunc(cfg.Listeners, func(mapping map[string]any) bool {
++			switch mapping["type"] {
++			case "tun", "tproxy", "redir":
++				return true
++			default:
++				return false
++			}
++		})
++		// 白名单外的所有 RawTun 字段归零。
++		cfg.Tun = RawTun{
++			Enable:              cfg.Tun.Enable,
++			Device:              cfg.Tun.Device,
++			Stack:               cfg.Tun.Stack,
++			DNSHijack:           cfg.Tun.DNSHijack,
++			AutoRoute:           cfg.Tun.AutoRoute,
++			AutoDetectInterface: cfg.Tun.AutoDetectInterface,
++			Inet6Address:        cfg.Tun.Inet6Address,
++			MTU:                 cfg.Tun.MTU,
++			FileDescriptor:      cfg.Tun.FileDescriptor,
++		}
++	}
++}
+diff --git a/config/patch_mishka_test.go b/config/patch_mishka_test.go
+new file mode 100644
+index 00000000..18242530
+--- /dev/null
++++ b/config/patch_mishka_test.go
+@@ -0,0 +1,48 @@
++//go:build mishka
++
++package config
++
++import (
++	"reflect"
++	"testing"
++)
++
++func TestMishkaVPNPatchDoesNotChangeRoot(t *testing.T) {
++	for _, fd := range []int{0, 42} {
++		cfg := DefaultRawConfig()
++		cfg.DNS.Enable = true
++		cfg.Interface = "wlan0"
++		cfg.RoutingMark = 123
++		cfg.ExternalControllerTLS = "127.0.0.1:9443"
++		cfg.RedirPort = 7892
++		cfg.TProxyPort = 7893
++		cfg.Tun.FileDescriptor = fd
++		cfg.Tun.CongestionController = "bbr"
++		cfg.Tun.IncludePackage = []string{"example.include"}
++		cfg.Tun.ExcludePackage = []string{"example.exclude"}
++		cfg.Listeners = []map[string]any{
++			{"type": "http", "name": "http"},
++			{"type": "tun", "name": "tun"},
++			{"type": "tproxy", "name": "tproxy"},
++			{"type": "redir", "name": "redir"},
++			{"type": "socks", "name": "socks"},
++		}
++		before := *cfg
++		patchMishka(cfg)
++		if fd == 0 {
++			if !reflect.DeepEqual(*cfg, before) {
++				t.Fatal("ROOT configuration changed")
++			}
++			continue
++		}
++		if cfg.Interface != "" || cfg.RoutingMark != 0 || cfg.ExternalControllerTLS != "" {
++			t.Fatal("VPN inherited interface, mark, or TLS controller")
++		}
++		if cfg.Tun.CongestionController != "" || len(cfg.Tun.IncludePackage) != 0 || len(cfg.Tun.ExcludePackage) != 0 {
++			t.Fatal("VPN retained unsupported TUN fields")
++		}
++		if len(cfg.Listeners) != 2 || cfg.Listeners[0]["type"] != "http" || cfg.Listeners[1]["type"] != "socks" {
++			t.Fatalf("VPN listeners = %#v", cfg.Listeners)
++		}
++	}
++}
+diff --git a/dns/patch_android.go b/dns/patch_android.go
+index cad718b6..ecce6714 100644
+--- a/dns/patch_android.go
++++ b/dns/patch_android.go
+@@ -3,35 +3,52 @@
+ package dns
+ 
+ import (
++	"sync"
++
+ 	"github.com/metacubex/mihomo/component/resolver"
+ )
+ 
+-var systemResolver []dnsClient
++var (
++	systemResolverMu sync.RWMutex
++	systemResolver   []dnsClient
++)
+ 
++// DefaultResolver 已聚合主、节点和直连解析器，不能再逐个重置共享客户端。
+ func FlushCacheWithDefaultResolver() {
+-	resolver.ClearCache()
+-	resolver.ResetConnection()
++	for _, r := range []resolver.Resolver{
++		resolver.DefaultResolver,
++		resolver.SystemResolver,
++	} {
++		if r != nil {
++			r.ClearCache()
++			r.ResetConnection()
++		}
++	}
+ }
+ 
+ func UpdateSystemDNS(addr []string) {
+-	if len(addr) == 0 {
+-		systemResolver = nil
+-	}
+-
+ 	ns := make([]NameServer, 0, len(addr))
+ 	for _, d := range addr {
+ 		ns = append(ns, NameServer{Addr: d})
+ 	}
+ 
+-	systemResolver = transform(ns, nil)
++	clients := transform(ns, nil)
++	systemResolverMu.Lock()
++	systemResolver = clients
++	systemResolverMu.Unlock()
+ }
+ 
+ func (c *systemClient) getDnsClients() ([]dnsClient, error) {
+-	return systemResolver, nil
++	systemResolverMu.RLock()
++	clients := systemResolver
++	systemResolverMu.RUnlock()
++	// 发布后不再修改切片，读者取得快照后无需继续持锁。
++	return clients, nil
+ }
+ 
+ func (c *systemClient) ResetConnection() {
+-	for _, r := range systemResolver {
++	clients, _ := c.getDnsClients()
++	for _, r := range clients {
+ 		r.ResetConnection()
+ 	}
+ }
+diff --git a/main.go b/main.go
+index 972caf8b..cb2d1a22 100644
+--- a/main.go
++++ b/main.go
+@@ -71,6 +71,7 @@ func init() {
+ 	flag.StringVar(&secret, "secret", os.Getenv("CLASH_OVERRIDE_SECRET"), "override secret for RESTful API")
+ 	flag.StringVar(&postUp, "post-up", os.Getenv("CLASH_POST_UP"), "set post-up script")
+ 	flag.StringVar(&postDown, "post-down", os.Getenv("CLASH_POST_DOWN"), "set post-down script")
++	flag.StringVar(&config.OverrideJSONPath, "override-json", os.Getenv("MIHOMO_OVERRIDE_JSON"), "path to a JSON file whose fields override the parsed RawConfig")
+ 	flag.BoolVar(&geodataMode, "m", false, "set geodata mode")
+ 	flag.BoolVar(&version, "v", false, "show current version of mihomo")
+ 	flag.BoolVar(&testConfig, "t", false, "test configuration and exit")
