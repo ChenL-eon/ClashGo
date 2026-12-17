@@ -165,6 +165,8 @@ class MihomoRepositoryImpl(
         }
 
     private companion object {
-        const val DELAY_CONCURRENCY = 5
+        // 单测、批测与后台测速共用；MihomoApiClient 的 OkHttp Dispatcher 每主机并发
+        // 不低于此值，离线侧对齐 offlineTestConcurrency。
+        const val DELAY_CONCURRENCY = 16
     }
 }

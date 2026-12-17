@@ -22,7 +22,8 @@ import (
 	constant "github.com/metacubex/mihomo/constant"
 )
 
-const offlineTestConcurrency = 5
+// 与运行态的延迟测速并发预算（MihomoRepositoryImpl.DELAY_CONCURRENCY）保持一致。
+const offlineTestConcurrency = 16
 
 // 离线解析与在线校验共用 age 全局密钥和 provider 缓存，两个 JNI 调用同时进入会互相覆盖密钥。
 var offlineParseMu sync.Mutex

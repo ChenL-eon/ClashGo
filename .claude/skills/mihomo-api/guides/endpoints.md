@@ -47,7 +47,9 @@ CMFA embed mode 下 `PATCH/PUT /configs`、`POST /restart`、`POST /configs/geo`
 
 代理未运行时 `ProxyViewModel` 不接受 repository，改走 `OfflineProxyRepository`：把当前订阅的 `config.yaml`、`profile.transform.json` 与 provider 缓存交给 Go 的 `clashgoOfflineProxySnapshot`，用 `config.ParseRawConfig` 解析后导出与 `/proxies`、`/group`、`/providers/proxies` 同形的 JSON。`ParseRawConfig` 不读 provider 缓存，离线导出前必须对 `cfg.Providers` 与 `cfg.RuleProviders` 调用 `Initial()`，否则组里只剩 `COMPATIBLE` 占位。
 
-离线测速走 `clashgoTestOfflineDelays`，在进程内对解析出的 `C.Proxy` 调 `URLTest`，与 `/proxies/{name}/delay`、provider healthcheck 同一路径。Go 侧固定 5 个 worker 从队列取节点，不按节点数量创建 goroutine；Kotlin 传入取消 token 并挂 `awaitCancellation()` watcher，取消后 Go 的 context 同时终止排队与进行中的 `URLTest`，返回 `error: canceled`，Kotlin 再抛出 `CancellationException`，未测节点不会写进结果。离线选节点只写 `ProxySelectionStore`，不碰内核；下次启动由运行态恢复。
+离线测速走 `clashgoTestOfflineDelays`，在进程内对解析出的 `C.Proxy` 调 `URLTest`，与 `/proxies/{name}/delay`、provider healthcheck 同一路径。Go 侧固定 16 个 worker 从队列取节点，不按节点数量创建 goroutine；Kotlin 传入取消 token 并挂 `awaitCancellation()` watcher，取消后 Go 的 context 同时终止排队与进行中的 `URLTest`，返回 `error: canceled`，Kotlin 再抛出 `CancellationException`，未测节点不会写进结果。离线选节点只写 `ProxySelectionStore`，不碰内核；下次启动由运行态恢复。
+
+运行态测速（单测、组测速、全量测速与定时测速）共用 `MihomoRepositoryImpl.DELAY_CONCURRENCY` 的 16 个许可；`MihomoApiClient` 的 OkHttp 引擎显式把 `Dispatcher.maxRequestsPerHost` 放宽到 32，默认每主机 5 个请求会先把发往 127.0.0.1:9090 的批量测速排队卡住。
 
 运行态切换节点走 `PUT /proxies/{group}`，**只影响之后新建的连接**：已经建立的连接仍挂在原节点上，用户看到的就是「切了没反应，重启代理才生效」。`ProxyViewModel.selectProxy` / `unfixProxy` 成功后按 `chains` 含该组名的连接逐个 `DELETE /connections/{id}`（开关 `PROXY_CLOSE_ON_SWITCH`，默认开，入口在「设置 → 应用行为」）；只关该组的连接，DIRECT 与其它组不受影响。重启之所以"看起来生效"，是因为它断开了全部连接。
 

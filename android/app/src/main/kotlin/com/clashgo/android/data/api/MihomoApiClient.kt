@@ -13,6 +13,7 @@ import com.clashgo.android.domain.model.RuleProvidersResponse
 import com.clashgo.android.domain.model.RulesResponse
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
+import io.ktor.client.engine.okhttp.OkHttp
 import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.client.plugins.defaultRequest
@@ -36,6 +37,7 @@ import io.ktor.serialization.kotlinx.json.json
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import okhttp3.Dispatcher
 
 class MihomoApiClient(
     private val baseUrl: String = "http://127.0.0.1:9090",
@@ -47,7 +49,16 @@ class MihomoApiClient(
         coerceInputValues = true
     }
 
-    private val client = HttpClient {
+    // OkHttp 默认每主机只并发 5 个请求；REST 全部发往 127.0.0.1:9090，不放宽这里，
+    // 批量测速即使放宽信号量也会被 OkHttp 排队卡回 5 并发。
+    private val client = HttpClient(OkHttp) {
+        engine {
+            config {
+                dispatcher(Dispatcher().apply {
+                    maxRequestsPerHost = 32
+                })
+            }
+        }
         install(ContentNegotiation) {
             json(json)
         }
