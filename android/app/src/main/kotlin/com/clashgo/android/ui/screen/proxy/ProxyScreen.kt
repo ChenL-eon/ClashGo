@@ -419,7 +419,7 @@ fun ProxyScreen(
                                 }
                                 items(
                                     count = rows.size,
-                                    key = { nodeRowKey(group.name, rows[it]) },
+                                    key = { index -> "nodes:${group.name}:$index" },
                                     contentType = { "nodes" },
                                 ) { index ->
                                     val row = rows[index]
@@ -455,13 +455,6 @@ fun ProxyScreen(
             }
         }
     }
-}
-
-// 行 key 由行内节点名生成（与行下标无关），用长度前缀避免名称含分隔符时碰撞；
-// 按延迟排序或过滤隐藏后仍能把同一行识别为同一项，驱动位置动画。
-private fun nodeRowKey(groupName: String, row: ImmutableList<String>): String = buildString {
-    append("nodes:").append(groupName.length).append(':').append(groupName)
-    row.forEach { append(it.length).append(':').append(it) }
 }
 
 private fun columnsForNodeSize(nodeSize: Int): Int = when (nodeSize) {
