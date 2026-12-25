@@ -37,7 +37,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -610,8 +609,12 @@ class HomeViewModel(
         runtimeConfigJob = viewModelScope.launch {
             uiVisible.collectLatest { visible ->
                 if (!visible) return@collectLatest
+                // 先记基线再补拉：补拉途中发生的 revision 递增会被随后的 StateFlow 回放捕获，不被漏掉。
+                val baseline = ProxyServiceBridge.configRevision.value
                 refreshRuntimeConfig()
-                ProxyServiceBridge.configRevision.drop(1).collect { refreshRuntimeConfig() }
+                ProxyServiceBridge.configRevision.collect { revision ->
+                    if (revision != baseline) refreshRuntimeConfig()
+                }
             }
         }
     }
