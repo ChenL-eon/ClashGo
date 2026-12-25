@@ -6,7 +6,7 @@ user_invocable: true
 
 ## 核心约束
 
-1. `System.loadLibrary("mihomo")` 先于 `loadLibrary("clashgo_jni")`：后者链接前者导出的符号。
+1. `System.loadLibrary("mihomo")` 先于 `loadLibrary("clashgo_jni")`：后者链接前者导出的符号。两库只在 `ClashGoCoreBridge.ensureNativeReady()` 内加载并紧跟一次 `nativeCoreInit`（Application `onCreate` 在 `clashgo-jni-init` 后台线程预载）；任何包装方法或 `nativeQueryProgress` 轮询调用外部 JNI 前必须先经 `ensureNativeReady()`。
 2. `//export` 函数收住 panic：JNI 在进程内运行，panic 逸出 cgo 边界会终止整个应用。返回字符串的走 `guardString`。
 3. cgo 返回的 `*C.char` 由 Go 侧释放：C 侧调用 `clashgoFreeString()`。
 4. 更新 mihomo submodule 或补丁后确认新代码进了 .so：`replacedModuleSources` 声明完整，任务才会重新编译。

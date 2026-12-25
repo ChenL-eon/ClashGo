@@ -4,9 +4,11 @@ import com.clashgo.android.domain.model.ChainProxyContext
 import com.clashgo.android.domain.model.OfflineProxySnapshot
 import com.clashgo.android.domain.model.RuleOverrideContext
 import com.clashgo.android.service.ProfileFileOps
+import com.clashgo.android.util.AppLogger
 import java.io.File
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
+import kotlin.concurrent.thread
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
@@ -57,15 +59,35 @@ object ClashGoCoreBridge {
 
     private val tokenSeq = AtomicInteger(1)
     private val json = Json { ignoreUnknownKeys = true }
+    private val nativeInitLock = Any()
 
-    init {
-        // 加载顺序不能换：桥接库链接了 mihomo 库里的符号，必须先把 mihomo 库装进来。
-        System.loadLibrary("mihomo")
-        System.loadLibrary("clashgo_jni")
+    @Volatile
+    private var nativeReady = false
+
+    @Volatile
+    private var nativeHomeDir: String? = null
+
+    // 48MB 的 libmihomo.so 不在类初始化或主线程加载：后台预载与 Application 初始化并行，
+    // 其余 JNI 入口统一先调 ensureNativeReady()，尚未加载完时在调用方自己的线程上等待。
+    fun init(homeDir: String) {
+        nativeHomeDir = homeDir
+        thread(isDaemon = true, name = "clashgo-jni-init") {
+            runCatching { ensureNativeReady() }
+                .onFailure { AppLogger.error(TAG, "Failed to load native core libraries", it) }
+        }
     }
 
-    fun init(homeDir: String) {
-        nativeCoreInit(homeDir)
+    private fun ensureNativeReady() {
+        if (nativeReady) return
+        synchronized(nativeInitLock) {
+            if (nativeReady) return
+            val dir = nativeHomeDir ?: error("ClashGoCoreBridge.init must be called before JNI access")
+            // 加载顺序不能换：桥接库链接了 mihomo 库里的符号，必须先把 mihomo 库装进来。
+            System.loadLibrary("mihomo")
+            System.loadLibrary("clashgo_jni")
+            nativeCoreInit(dir)
+            nativeReady = true
+        }
     }
 
     // 取消钩子必须在阻塞调用之前挂好：这个原生调用不响应协程取消，等它返回时下层已经清掉了取消登记表，
@@ -95,6 +117,7 @@ object ClashGoCoreBridge {
         try {
             val raw = withContext(Dispatchers.IO) {
                 ProfileFileOps.awaitGeodata()
+                ensureNativeReady()
                 currentCoroutineContext().ensureActive()
                 nativeStarted.set(true)
                 try {
@@ -115,6 +138,7 @@ object ClashGoCoreBridge {
         token: Int,
         onProgress: suspend (CoreFetchProgress) -> Unit,
     ) = scope.launch(Dispatchers.IO) {
+        ensureNativeReady()
         var last: String? = null
         while (isActive) {
             val current = nativeQueryProgress(token)
@@ -133,6 +157,7 @@ object ClashGoCoreBridge {
         token: Int,
         onProgress: suspend (Map<String, Int>) -> Unit,
     ) = scope.launch(Dispatchers.IO) {
+        ensureNativeReady()
         var last: String? = null
         var applied = emptyMap<String, Int>()
         while (isActive) {
@@ -173,6 +198,7 @@ object ClashGoCoreBridge {
     private external fun nativeQueryProgress(token: Int): String?
 
     fun generateAgeKeyPair(hybrid: Boolean = false): AgeKeyPair? {
+        ensureNativeReady()
         val raw = (if (hybrid) nativeGenAgeHybridKeyPair() else nativeGenAgeKeyPair()) ?: return null
         if (raw.startsWith("error:")) return null
         val lines = raw.split("\n")
@@ -185,6 +211,7 @@ object ClashGoCoreBridge {
 
     // 把 age 加密的配置解到 target，未加密的原样复制；失败抛 ClashGoCoreError。
     fun decryptFile(source: File, target: File, secretKey: String) {
+        ensureNativeReady()
         val raw = nativeDecryptFile(source.path, target.path, secretKey)
         if (raw != null && raw.startsWith("error:")) {
             throw ClashGoCoreError(raw.removePrefix("error:").trim())
@@ -193,6 +220,7 @@ object ClashGoCoreBridge {
 
     // 从 APK 里解出 xz 压缩的 asset 写到 target，失败抛 ClashGoCoreError。
     fun extractXzAsset(apkPath: String, entry: String, target: File) {
+        ensureNativeReady()
         val raw = nativeExtractXzAsset(apkPath, entry, target.path)
         if (raw != null && raw.startsWith("error:")) {
             throw ClashGoCoreError(raw.removePrefix("error:").trim())
@@ -208,27 +236,33 @@ object ClashGoCoreBridge {
     // 与运行时同一套变换与解析流程，失败抛 ClashGoCoreError；返回变换后的配置是否含链式代理循环引用。
     fun validateTransform(workDir: File, transform: File, ageSecretKey: String): Boolean {
         ProfileFileOps.awaitGeodata()
+        ensureNativeReady()
         val raw = nativeValidateTransform(workDir.path, transform.path, ageSecretKey)
         return decodePayload(raw, TransformCheck.serializer()).hasCycle
     }
 
     // transform 为 null 时直接取订阅原文。
-    fun chainProxyContext(workDir: File, transform: File?, ageSecretKey: String): ChainProxyContext =
-        decodePayload(
+    fun chainProxyContext(workDir: File, transform: File?, ageSecretKey: String): ChainProxyContext {
+        ensureNativeReady()
+        return decodePayload(
             nativeChainProxyContext(workDir.path, transform?.path.orEmpty(), ageSecretKey),
             ChainProxyContext.serializer(),
         )
+    }
 
     // transform 只带覆写与链式代理，得到的是规则覆写之前的基线。
-    fun ruleContext(workDir: File, transform: File?, ageSecretKey: String): RuleOverrideContext =
-        decodePayload(
+    fun ruleContext(workDir: File, transform: File?, ageSecretKey: String): RuleOverrideContext {
+        ensureNativeReady()
+        return decodePayload(
             nativeRuleContext(workDir.path, transform?.path.orEmpty(), ageSecretKey),
             RuleOverrideContext.serializer(),
         )
+    }
 
     // 停止态没有内核 API，用同一套变换与解析把订阅配置还原成代理页的数据快照。
     fun offlineProxySnapshot(workDir: File, transform: File?, ageSecretKey: String): OfflineProxySnapshot {
         ProfileFileOps.awaitGeodata()
+        ensureNativeReady()
         return decodePayload(
             nativeOfflineProxySnapshot(workDir.path, transform?.path.orEmpty(), ageSecretKey),
             OfflineProxySnapshot.serializer(),
@@ -262,6 +296,7 @@ object ClashGoCoreBridge {
         try {
             val raw = withContext(Dispatchers.IO) {
                 ProfileFileOps.awaitGeodata()
+                ensureNativeReady()
                 currentCoroutineContext().ensureActive()
                 val names = json.encodeToString(ListSerializer(String.serializer()), nodes.toList())
                 nativeStarted.set(true)
@@ -326,4 +361,5 @@ object ClashGoCoreBridge {
     private external fun nativeGenAgeHybridKeyPair(): String?
 
     private const val PROGRESS_POLL_INTERVAL_MS = 150L
+    private const val TAG = "ClashGoCoreBridge"
 }

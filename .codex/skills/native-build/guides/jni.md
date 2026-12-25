@@ -4,7 +4,7 @@ libmihomo.so（cgo c-shared，arm64 约 71MB）同时承担 JNI 导出与 `mihom
 
 ## 五条硬约束
 
-1. **加载顺序**：`System.loadLibrary("mihomo")` 先于 `loadLibrary("clashgo_jni")`，后者依赖前者导出的符号。
+1. **加载顺序与后台惰性预载**：`System.loadLibrary("mihomo")` 先于 `loadLibrary("clashgo_jni")`，后者依赖前者导出的符号。`ClashGoCoreBridge` 类初始化不加载 `.so`：`ClashGoApplication.onCreate` 尽早调用 `init(homeDir)` 在后台 `clashgo-jni-init` 线程预载，避免主线程承担 48MB 库的 dlopen 与 `nativeCoreInit`。所有外部 JNI 调用（含包装方法与 `launchProgressPoller` / `launchOfflineDelayPoller` 轮询前）必须先调 `ensureNativeReady()`：`synchronized(nativeInitLock)` 内完成两次 `loadLibrary` 与一次 `nativeCoreInit` 后置 `@Volatile nativeReady = true`，快路径无锁读，并发调用方在各自线程等待同一锁。`nativeCoreInit`（Go 侧 `initOnce`）只设置 `constant.SetHomeDir` 与 UA，不读地理数据文件，因此可与 `extractGeodata` 并发、不在 `awaitGeodata` 上等待（避免与依赖 `extractXzAsset` 的解压线程形成循环等待）。
 2. **显式 SONAME**：cgo c-shared 默认不写 SONAME，消费方会把构建期绝对路径写进 DT_NEEDED，运行时报 `UnsatisfiedLinkError`。GoBuildTask 的 `-extldflags=-Wl,-soname,libmihomo.so` 与 CMake `IMPORTED_SONAME` 保持一致。
 3. **PIE wrapper**：libmihomo_runner.so 读 `/proc/self/exe` 定位同目录 → dlopen → dlsym `mihomoEntry` → 透传 argv。新 CLI flag 同步注册到 `clashgo_core/runtime.go` 的 `flag.NewFlagSet`（`ExitOnError` 拦截未注册的 flag）；`RootProcessScript` 根据 `/proc/<pid>/exe` 与包安装路径识别所属进程。
 4. **`*C.char` 由 Go 侧释放**：`//export` 返回的字符串内存属于 Go runtime，C 侧调用 `clashgoFreeString()`（`free()` 会破坏 cgo 堆）。

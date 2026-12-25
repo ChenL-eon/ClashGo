@@ -64,6 +64,8 @@ class ClashGoApplication : Application() {
         instance = this
         // 排在最前：后面每一步都要打日志，未初始化时文件写入会静默降级、只剩 logcat。
         AppLogger.initialize(this, PlatformStorage(this).getString(StorageKeys.APP_LOG_LEVEL, AppLogger.DEFAULT_LEVEL))
+        // 后台预载 libmihomo.so，与随后的恢复检查、Koin 与首帧组合并行；所有 JNI 入口自带就绪等待。
+        ClashGoCoreBridge.init(homeDir = ProfileFileOps.getGeodataDir(this).absolutePath)
         // 必须在 Koin 读取订阅/设置之前完成：恢复中断的覆盖操作可能还要把旧目录换回来。
         runCatching { BackupRestoreRecovery.recover(this) }
             .onFailure { AppLogger.error("Application", "Backup restore recovery failed", it) }
@@ -82,7 +84,6 @@ class ClashGoApplication : Application() {
         )
         initToastPlatform(this)
         NotificationHelper.createChannels(this)
-        ClashGoCoreBridge.init(homeDir = ProfileFileOps.getGeodataDir(this).absolutePath)
         RustBackend.init(workDir = ConfigGenerator.getWorkDir(this).absolutePath)
         // 解压不能堵住启动；读地理数据的地方各自等 awaitGeodata()。
         thread(name = "geodata-extract") { ProfileFileOps.extractGeodata(this) }
