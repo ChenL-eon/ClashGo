@@ -40,8 +40,10 @@ class DiagnosticLogStore(private val onStorageError: (Throwable) -> Unit = {}) {
     private val _coreConnected = MutableStateFlow(false)
     val coreConnected = _coreConnected.asStateFlow()
 
+    // 启动恢复同样排在串行队列首位异步执行，不在主线程读 256KB 文件并解析；随后的 append/clear/export
+    // 都排在它之后，启动日志不会漏写，恢复完成后 bump revision 让日志页刷新出历史内容。
     fun initialize(directory: File) {
-        submitDisk {
+        diskExecutor.execute {
             channels.forEach { (source, channel) ->
                 val file = FileLogStore(File(directory, fileName(source)))
                 synchronized(channel) {
@@ -56,8 +58,8 @@ class DiagnosticLogStore(private val onStorageError: (Throwable) -> Unit = {}) {
                     }
                 }.onFailure(onStorageError)
             }
+            _revision.update { it + 1 }
         }
-        _revision.update { it + 1 }
     }
 
     fun append(

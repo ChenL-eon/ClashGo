@@ -51,7 +51,7 @@ adb -s <device_id> logcat -d -b crash -t 50                      # 崩溃
 adb -s <device_id> logcat -d --pid=$(adb -s <device_id> shell pidof com.clashgo.android)
 ```
 
-`AppLogger` 统一应用日志入口，`LogFormatter` 统一本地时间、等级与标签格式。`DiagnosticLogStore` 分别保存 `files/clashgo.log`（应用）和 `files/core.log`（核心），每份上限 5 MB，超限保留后半段完整行；界面只保留最近 500 条（启动时从文件尾部恢复），导出直接读取整份文件。`append` 把内存入列与落盘一起排进单线程队列异步执行（长驻缓冲流每条 flush 进页缓存，队列满 4096 条时转调用线程同步执行），导出与清空在同一队列排队执行，外部 `tail` 或 `snapshot()` 偶有几毫秒队列延迟。写入前经 `LogRedactor` 脱敏：http(s) / ws(s) 与 DNS 上游（tcp / udp / tls / quic）地址只留协议与主机，其他协议的链接整体遮掉，导出时逐行再过一遍。内核在 API 就绪前的启动日志由 `MihomoRunner` 从 mihomo.log 补进核心日志。写入等级分开控制：应用日志看「应用行为」页的「应用日志」（`app_log_level`，默认 `info`，`silent` 为关闭，经 `settings.set` 写入时下次启动生效），核心日志看「Clash 特性」页的「核心日志」（覆写的 `log-level`）。应用日志同时写入 logcat，进程被杀后查这个文件：
+`AppLogger` 统一应用日志入口，`LogFormatter` 统一本地时间、等级与标签格式。`DiagnosticLogStore` 分别保存 `files/clashgo.log`（应用）和 `files/core.log`（核心），每份上限 5 MB，超限保留后半段完整行；界面只保留最近 500 条（启动时异步从文件尾部恢复：排在同一串行队列首位，不阻塞 Application 主线程，随后的 append/clear/export 都排在它之后，恢复完 bump `revision` 触发日志页刷新）。导出直接读取整份文件。`append` 把内存入列与落盘一起排进单线程队列异步执行（长驻缓冲流每条 flush 进页缓存，队列满 4096 条时转调用线程同步执行），导出与清空在同一队列排队执行，外部 `tail` 或 `snapshot()` 偶有几毫秒队列延迟。写入前经 `LogRedactor` 脱敏：http(s) / ws(s) 与 DNS 上游（tcp / udp / tls / quic）地址只留协议与主机，其他协议的链接整体遮掉，导出时逐行再过一遍。内核在 API 就绪前的启动日志由 `MihomoRunner` 从 mihomo.log 补进核心日志。写入等级分开控制：应用日志看「应用行为」页的「应用日志」（`app_log_level`，默认 `info`，`silent` 为关闭，经 `settings.set` 写入时下次启动生效），核心日志看「Clash 特性」页的「核心日志」（覆写的 `log-level`）。应用日志同时写入 logcat，进程被杀后查这个文件：
 
 ```bash
 adb -s <device_id> shell run-as com.clashgo.android tail -n 200 files/clashgo.log
