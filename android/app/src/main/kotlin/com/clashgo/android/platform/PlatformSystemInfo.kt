@@ -69,7 +69,9 @@ class PlatformSystemInfo {
     private fun readStatAsRoot(pid: Int): String? {
         var process: Process? = null
         return try {
-            val started = Runtime.getRuntime().exec(arrayOf("su", "-c", "cat /proc/$pid/stat"))
+            val started = ProcessBuilder("su", "-c", "cat /proc/$pid/stat")
+                .redirectErrorStream(true)
+                .start()
             process = started
             // /proc/<pid>/stat 不足 1KB，不会撑满管道缓冲，先限时等待退出再读不会死锁。
             if (!started.waitFor(ROOT_STAT_TIMEOUT_SECONDS, TimeUnit.SECONDS)) {
@@ -81,6 +83,10 @@ class PlatformSystemInfo {
         } catch (_: Exception) {
             process?.destroyForcibly()
             null
+        } finally {
+            process?.inputStream?.let { runCatching { it.close() } }
+            process?.errorStream?.let { runCatching { it.close() } }
+            process?.outputStream?.let { runCatching { it.close() } }
         }
     }
 
