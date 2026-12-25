@@ -10,7 +10,7 @@
 ## 展开与节点布局
 
 - 分组卡片两行：组名；「类型 · 当前节点 · 已测可用数/总数」。已测可用数只计正延迟。右侧延迟数字只显示状态；组测速与定位当前节点图标都只在展开时出现，定位图标在测速图标左侧，点击滚到当前节点所在行，收起时两者都隐藏。
-- 分组图标位固定 32dp：有 `icon` 时由 `IconLoader` 解码（订阅常见的 AIsouler 图标集是 SVG，先按位图尺寸重设文档大小再渲染到 96px，PNG 直接解码）；没有 `icon` 或图标拉取失败时退化为组名首字占位——淡蓝圆角底（`surface` 与 `primary` 混色，纯透明色交给 `squircleBackground` 画不出底板）+ `primary` 文字，组名以 Emoji 开头时按码点取首字符。
+- 分组图标位固定 32dp：有 `icon` 时由 `IconLoader` 解码（订阅常见的 AIsouler 图标集是 SVG，先按位图尺寸重设文档大小再渲染到 96px，PNG 直接解码）；没有 `icon` 或图标拉取失败时退化为组名首字占位——淡蓝圆角底（`surface` 与 `primary` 混色，纯透明色交给 `squircleBackground` 画不出底板）+ `primary` 文字，组名以 Emoji 开头时按码点取首字符（首字结果用 64 条 `LruCache` 缓存，避免重复实例化 ICU `BreakIterator`）。
 - 节点行始终是顶层 lazy item，从第一帧起就占满高度，懒列表只测量可见行（从 0 插值高度会让整组被当作首屏内容一次测完）。LazyColumn 的节点行 key 必须用行内节点名序列派生（`nodeRowKey`，长度前缀编码且与行下标无关），不能用行下标作 key，否则延迟排序/隐藏过滤后位置动画无法跟随行移动。
 - 展开用可见行的淡入与位置动画；收起直接移除节点行。组头与节点卡片各自是完整圆角。
 - `ProxyNodeRow` 只接收当前行的 `ImmutableList<ProxyNodeCellState>`（`@Immutable`）与 `columnCount`、`nodeSize`，不收整个 `ProxyGroupUi` 或全量 `testingNodes` / `failedDelays` 集合；调用处按当前行 1～3 个节点计算这些字段，其余节点测速回填时未变化的行靠结构相等跳过重组。

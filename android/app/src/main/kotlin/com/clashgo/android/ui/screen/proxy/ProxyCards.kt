@@ -1,6 +1,7 @@
 package com.clashgo.android.ui.screen.proxy
 
 import android.icu.text.BreakIterator
+import android.util.LruCache
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
@@ -511,9 +512,13 @@ private fun GroupIcon(
     Spacer(Modifier.width(12.dp))
 }
 
+// 组名首字解析涉及 ICU BreakIterator 实例化，按组名缓存结果（组数量级有限）。
+private val groupInitialCache = LruCache<String, String>(64)
+
 // 组名可能以 Emoji 或空白开头：按字符簇切分，旗帜、ZWJ 组合才不会只取到半个码点；
 // 这些前缀在标题里已经显示，图标位跳过它们取第一个真正的字，免得一格里同一个 Emoji 出现两遍。
 private fun groupInitial(name: String): String {
+    groupInitialCache.get(name)?.let { return it }
     val trimmed = name.trimStart()
     if (trimmed.isEmpty()) return "#"
     val iterator = BreakIterator.getCharacterInstance()
@@ -521,13 +526,18 @@ private fun groupInitial(name: String): String {
     var start = iterator.first()
     var end = iterator.next()
     var first: String? = null
+    var result: String? = null
     while (end != BreakIterator.DONE) {
         val cluster = trimmed.substring(start, end)
         if (first == null) first = cluster
-        if (Character.isLetterOrDigit(cluster.codePointAt(0))) return cluster.uppercase()
+        if (Character.isLetterOrDigit(cluster.codePointAt(0))) {
+            result = cluster.uppercase()
+            break
+        }
         start = end
         end = iterator.next()
     }
-    return (first ?: trimmed).uppercase()
+    val computed = result ?: (first ?: trimmed).uppercase()
+    groupInitialCache.put(name, computed)
+    return computed
 }
-
