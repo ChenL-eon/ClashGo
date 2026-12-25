@@ -26,6 +26,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -282,14 +283,23 @@ internal fun ProxyGroupHeader(
     }
 }
 
+@Immutable
+internal data class ProxyNodeCellState(
+    val name: String,
+    val type: String,
+    val delay: Int?,
+    val isSelected: Boolean,
+    val isFixed: Boolean,
+    val isSelectable: Boolean,
+    val isTesting: Boolean,
+    val isStale: Boolean,
+)
+
 @Composable
 internal fun ProxyNodeRow(
-    row: ImmutableList<String>,
-    group: ProxyGroupUi,
+    cells: ImmutableList<ProxyNodeCellState>,
     columnCount: Int,
     nodeSize: Int,
-    testingNodes: ImmutableSet<String>,
-    failedNodes: ImmutableSet<String>,
     onTestNodeDelay: (String) -> Unit,
     onSelect: (String) -> Unit,
     modifier: Modifier = Modifier,
@@ -297,19 +307,19 @@ internal fun ProxyNodeRow(
     Layout(
         modifier = modifier,
         content = {
-            row.forEach { name ->
+            cells.forEach { cell ->
                 ProxyNodeCard(
-                    name = name,
-                    type = group.nodeTypes[name].orEmpty(),
-                    delay = group.delays[name],
-                    isSelected = name == group.now,
-                    isFixed = name == group.fixed,
-                    isSelectable = group.isSelectable,
-                    isTesting = name in testingNodes,
-                    isStale = name in failedNodes,
+                    name = cell.name,
+                    type = cell.type,
+                    delay = cell.delay,
+                    isSelected = cell.isSelected,
+                    isFixed = cell.isFixed,
+                    isSelectable = cell.isSelectable,
+                    isTesting = cell.isTesting,
+                    isStale = cell.isStale,
                     nodeSize = nodeSize,
-                    onTestDelay = { onTestNodeDelay(name) },
-                    onClick = { onSelect(name) },
+                    onTestDelay = { onTestNodeDelay(cell.name) },
+                    onClick = { onSelect(cell.name) },
                 )
             }
         },
@@ -520,3 +530,4 @@ private fun groupInitial(name: String): String {
     }
     return (first ?: trimmed).uppercase()
 }
+

@@ -417,14 +417,28 @@ fun ProxyScreen(
                                         )
                                     }
                                 }
-                                items(count = rows.size, key = { "nodes:${group.name}:$it" }, contentType = { "nodes" }) { index ->
+                                items(
+                                    count = rows.size,
+                                    key = { nodeRowKey(group.name, rows[it]) },
+                                    contentType = { "nodes" },
+                                ) { index ->
+                                    val row = rows[index]
+                                    val cells = row.map { name ->
+                                        ProxyNodeCellState(
+                                            name = name,
+                                            type = group.nodeTypes[name].orEmpty(),
+                                            delay = group.delays[name],
+                                            isSelected = name == group.now,
+                                            isFixed = name == group.fixed,
+                                            isSelectable = group.isSelectable,
+                                            isTesting = name in uiState.testingNodes,
+                                            isStale = name in uiState.failedDelays,
+                                        )
+                                    }.toPersistentList()
                                     ProxyNodeRow(
-                                        row = rows[index],
-                                        group = group,
+                                        cells = cells,
                                         columnCount = columnCount,
                                         nodeSize = nodeSize,
-                                        testingNodes = uiState.testingNodes,
-                                        failedNodes = uiState.failedDelays,
                                         onTestNodeDelay = { viewModel?.testNodeDelay(it) },
                                         onSelect = { viewModel?.selectProxy(group.name, it) },
                                         modifier = Modifier
@@ -441,6 +455,13 @@ fun ProxyScreen(
             }
         }
     }
+}
+
+// 行 key 由行内节点名生成（与行下标无关），用长度前缀避免名称含分隔符时碰撞；
+// 按延迟排序或过滤隐藏后仍能把同一行识别为同一项，驱动位置动画。
+private fun nodeRowKey(groupName: String, row: ImmutableList<String>): String = buildString {
+    append("nodes:").append(groupName.length).append(':').append(groupName)
+    row.forEach { append(it.length).append(':').append(it) }
 }
 
 private fun columnsForNodeSize(nodeSize: Int): Int = when (nodeSize) {
