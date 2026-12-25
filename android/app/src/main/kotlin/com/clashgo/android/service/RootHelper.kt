@@ -1,5 +1,8 @@
 package com.clashgo.android.service
 
+import android.system.ErrnoException
+import android.system.Os
+import android.system.OsConstants
 import com.clashgo.android.BuildConfig
 import com.clashgo.android.util.AppLogger
 import java.util.concurrent.TimeUnit
@@ -107,6 +110,24 @@ object RootHelper {
             result.output.trim()
         } catch (_: Exception) {
             ""
+        }
+    }
+
+    // 信号 0 只探测 PID 是否存在：不存在必回 ESRCH，存在但非本用户进程回 EPERM，无需 su 即可穿透 hidepid。
+    // 只用于已确认归属后的存活轮询；attach 等需要核对 exe/cmdline 归属的入口仍走 isAliveAsRoot。
+    fun isPidAlive(pid: Int): Boolean? {
+        if (pid <= 0) return false
+        return try {
+            Os.kill(pid, 0)
+            true
+        } catch (e: ErrnoException) {
+            when (e.errno) {
+                OsConstants.ESRCH -> false
+                OsConstants.EPERM -> true
+                else -> isAliveAsRoot(pid)
+            }
+        } catch (e: Exception) {
+            isAliveAsRoot(pid)
         }
     }
 

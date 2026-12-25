@@ -40,6 +40,8 @@ ROOT mihomo 的工作目录是独立的 `runtime/{uuid}/`（从 imported/ 复制
 
 进入 `su -c` 的外部值一律经 `escapeShellSingleQuoted`（双引号挡不住 `$(...)`）。`--secret` 来自远端 config.yaml 行扫描，`--age-secret-key` 由用户手填，device name 只做 trim，转义是唯一防线。启动日志只打印 flag 名，密钥留在 logcat 之外。
 
+高频存活轮询（运行中进程监控、启动等待判活）走 `RootHelper.isPidAlive`：`Os.kill(pid, 0)` 以 ESRCH 判退出、0/EPERM 判存活，意外错误码才兜底 su，不 fork su 也不受 hidepid 影响。只有 attach 或需核对 exe/cmdline 归属时才走 `isAliveAsRoot`。首页 ROOT CPU 占用读不到 `/proc/<pid>/stat` 时借 su 限 10s 一次，其余采样周期复用上次结果。
+
 ## 孤儿进程清理
 
 `RootHelper.stopMihomo(tunDevice, pid)` 统一处理指定进程与孤儿进程，省略 PID 时用 `pidof libmihomo_runner.so` 获取候选。`RootProcessScript` 在发信号与等待退出时核对归属：`/proc/<pid>/exe` 是 `/data/app` 下的 runner（含 `(deleted)` 后缀），且 `/proc/<pid>/cmdline` 含本应用的 `/<包名>/files/mihomo/` 目录，避免匹配清理 shell 或其他应用。不按 exe 路径里的包名判断：安装包更新后旧安装目录可能被改名为 `==deleted==` 形式，残留内核既接管不上也清理不掉，新内核随即撞上端口占用。SIGTERM → 有限等待 → SIGKILL → 确认退出全部在单次 su 中完成，成功后清理 TUN 网卡。
@@ -71,7 +73,7 @@ sing-tun `auto_route` 的 catch-all ip rule（priority 9002）不区分本机与
 - **attach 路径**：tproxy-port 是否监听在 mihomo 启动时就已确定，app 被杀期间若用户改了 tether mode，规则会与实际错位。`ROOT_TETHER_MODE_ACTIVE` 保存启动成功时的快照，attach 前比对，不一致时走 fresh restart。attach 后按需 re-apply：先用 `anyRulesPresent()` 探测锚点（依次按 xt_comment 前缀 `clashgo:tether:` / `clashgo:tproxy:`、chain 名、priority），存在则跳过，缺失才 re-apply，覆盖系统重启或与 box_for_magisk 共存时规则被清的情况。`ROOT_ATTACH_FORCE_REAPPLY=true` 强制重建（诊断开关）。
 - **接口识别（手填）**：用户在 RootSettingsScreen 填 CSV（`ROOT_TETHER_IFACES`，默认 `wlan1,wlan2`），编辑对话框的「检测当前接口」列出候选（`NetworkInterface` 中 UP、有 site-local IPv4、不在蜂窝 / 隧道黑名单的接口，默认排除 `wlan0`）。采用手填：`TETHER_STATE_CHANGED` 的 extras 在 Android 11+ 属于 @hide，正则白名单也覆盖不全 OEM 命名。
 - **回程规则按 InterfaceAddress 计算 CIDR**：Android main 表没有 default route，回程规则由 `NetworkInterface.getByName` 读 InterfaceAddress + prefix 算出网段。接口未就绪（热点后开）时 WARN 并跳过，重启代理后重新 apply。`ip rule add iif <name>` 可按名预注册、接口出现即生效；`ip rule add to <subnet>` 需要 apply 时已有地址。生命周期：startProxy（含 attach）后 apply；stop / restart / 死亡三条路径 teardown（NonCancellable），两类规则都执行，任意前置状态都能清干净，末尾 `verifyClean()` 扫描锚点，有残留再重试一轮。本机流量的全 TPROXY 牵涉 AppProxy、DNS、fake-ip、IPv6 DNS 防泄漏整条链，属于独立重构，本模式只覆盖热点。
-- **root 批量操作走单次 su**：Magisk 下每次 `su` 约 30~100ms。`teardown`（ip rule 删到失败为止 + `-S` 转 `-D`）、`verifyClean`、`dumpState`、apply 的约 60 条命令都合并成一次调用；有数据依赖的两步操作也在 shell 里完成（`iptables -S PREROUTING | grep | sed 's/^-A/-D/' | while read`）。多条查询用 `echo '--- <key>'` 分段，在 Kotlin 侧切回。`MihomoRunner.waitForReady` 的 ROOT 判活间隔固定 2s，与就绪文件的 100ms 轮询分开（判活要 fork su）。
+- **root 批量操作走单次 su**：Magisk 下每次 `su` 约 30~100ms。`teardown`（ip rule 删到失败为止 + `-S` 转 `-D`）、`verifyClean`、`dumpState`、apply 的约 60 条命令都合并成一次调用；有数据依赖的两步操作也在 shell 里完成（`iptables -S PREROUTING | grep | sed 's/^-A/-D/' | while read`）。多条查询用 `echo '--- <key>'` 分段，在 Kotlin 侧切回。
 
 ## 通知
 

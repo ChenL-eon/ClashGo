@@ -4,6 +4,7 @@ import android.os.SystemClock
 import java.io.File
 import java.net.Inet4Address
 import java.net.NetworkInterface
+import java.util.concurrent.TimeUnit
 
 data class NetworkInfoData(
     val localIp: String = "0.0.0.0",
@@ -14,6 +15,9 @@ class PlatformSystemInfo {
 
     private var prevCpuTime = 0L
     private var prevRealTime = 0L
+    private var lastCpuPercent = -1f
+    private var lastSampledPid = -1
+    private var nextRootStatAtMillis = 0L
 
     // 优先挑 198.18/198.19 网段的地址：那是 mihomo 虚拟网卡自己的网段，代理在跑时它才是要显示的那张网卡。
     // 没有就退回第一张可用网卡。枚举网卡会阻塞，只能在 IO 线程调用。
@@ -33,24 +37,51 @@ class PlatformSystemInfo {
         fallback ?: NetworkInfoData()
     }.getOrDefault(NetworkInfoData())
 
+    @Synchronized
     fun getCpuUsage(pid: Int = -1): Float {
         if (pid <= 0) return -1f
-        val line = readProcStat(pid) ?: return -1f
-        return parseProcStat(line)
+        if (pid != lastSampledPid) {
+            lastSampledPid = pid
+            prevCpuTime = 0L
+            prevRealTime = 0L
+            lastCpuPercent = -1f
+            nextRootStatAtMillis = 0L
+        }
+        val line = readProcStat(pid) ?: return lastCpuPercent
+        val parsed = parseProcStat(line)
+        if (parsed >= 0f) lastCpuPercent = parsed
+        return lastCpuPercent
     }
 
-    // ROOT 模式下 mihomo 是别的用户的进程，直接读会被 Android 10+ 的 hidepid 挡住，只能借 su 读。
+    // ROOT 模式下 mihomo 是别的用户的进程，直接读会被 Android 10+ 的 hidepid 挡住。
+    // 借 su 读的频率限到 10s 一次（两次采样间隔内差分仍是该区间的平均 CPU 占用），其余轮次返回上次数值避免 UI 抖动。
     private fun readProcStat(pid: Int): String? {
         runCatching {
             File("/proc/$pid/stat").bufferedReader().use { it.readLine() }
         }.getOrNull()?.let { return it }
 
-        return runCatching {
-            val process = Runtime.getRuntime().exec(arrayOf("su", "-c", "cat /proc/$pid/stat"))
-            val line = process.inputStream.bufferedReader().use { it.readLine() }
-            process.waitFor()
-            line
-        }.getOrNull()
+        val now = SystemClock.elapsedRealtime()
+        if (now < nextRootStatAtMillis) return null
+        nextRootStatAtMillis = now + ROOT_STAT_INTERVAL_MS
+        return readStatAsRoot(pid)
+    }
+
+    private fun readStatAsRoot(pid: Int): String? {
+        var process: Process? = null
+        return try {
+            val started = Runtime.getRuntime().exec(arrayOf("su", "-c", "cat /proc/$pid/stat"))
+            process = started
+            // /proc/<pid>/stat 不足 1KB，不会撑满管道缓冲，先限时等待退出再读不会死锁。
+            if (!started.waitFor(ROOT_STAT_TIMEOUT_SECONDS, TimeUnit.SECONDS)) {
+                started.destroyForcibly()
+                return null
+            }
+            if (started.exitValue() != 0) return null
+            started.inputStream.bufferedReader().use { it.readLine() }
+        } catch (_: Exception) {
+            process?.destroyForcibly()
+            null
+        }
     }
 
     // 从 ')' 之后开始切字段：进程名本身可能带空格和括号，从行首数下标会错位。
@@ -79,5 +110,7 @@ class PlatformSystemInfo {
 
     private companion object {
         const val MILLIS_PER_TICK = 10
+        const val ROOT_STAT_INTERVAL_MS = 10_000L
+        const val ROOT_STAT_TIMEOUT_SECONDS = 3L
     }
 }

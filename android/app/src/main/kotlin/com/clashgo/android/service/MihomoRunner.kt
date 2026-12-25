@@ -32,9 +32,8 @@ class MihomoRunner(private val context: Context) {
         private set
 
     val isRunning: Boolean
-        // 两条分支的代价差一个量级：VPN 那条只是查一下本进程的子进程，几乎免费；ROOT 那条每次都要
-        // 启动一个 su 进程，因为 Android 10 以后普通应用读不到 root 进程的 /proc。轮询它的地方要自己控制频率。
-        get() = childPid > 0 && if (isRootMode) RootHelper.isAliveAsRoot(childPid) != false else isProcessAlive(childPid)
+        // ROOT 分支用信号 0 判活，避开 hidepid 且不 fork su；身份归属已在 start/attach 阶段核对过。
+        get() = childPid > 0 && if (isRootMode) RootHelper.isPidAlive(childPid) != false else isProcessAlive(childPid)
 
     // 进程归属与接口身份必须同时匹配，避免重连到复用端口或 PID 的其他进程。
     fun attachToExisting(
@@ -236,7 +235,7 @@ class MihomoRunner(private val context: Context) {
                 MihomoApiProbe.Status.Unreachable -> Unit
             }
             if (SystemClock.elapsedRealtime() >= nextLivenessCheck) {
-                val alive = if (useRoot) RootHelper.isAliveAsRoot(childPid) else isProcessAlive(childPid)
+                val alive = if (useRoot) RootHelper.isPidAlive(childPid) else isProcessAlive(childPid)
                 if (alive == false) {
                     val logContent = readStartupLog(useRoot, workDir)
                     recordStartupLog(logContent)
@@ -368,7 +367,7 @@ class MihomoRunner(private val context: Context) {
     companion object {
         private const val TAG = "MihomoRunner"
 
-        private const val LIVENESS_CHECK_INTERVAL_MS = 2000L
+        private const val LIVENESS_CHECK_INTERVAL_MS = 1000L
         private const val READY_POLL_INTERVAL_MS = 100L
         private const val RESPONSE_TIMEOUT_MS = 15_000L
         // provider 分代理、规则两批串行加载，单个下载最长 20s，再留出解析配置的时间。
