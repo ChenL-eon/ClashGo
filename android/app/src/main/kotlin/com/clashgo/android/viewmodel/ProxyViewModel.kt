@@ -32,7 +32,9 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -40,6 +42,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -272,20 +275,54 @@ class ProxyViewModel(
         val current = session ?: return
         if (repo != null) {
             current.scope.launch {
+                // combine 会在缓冲队列里保留每次中间态；CONFLATED channel 只当唤醒信号用，
+                // 批量测速期间合并成固定窗口刷新，空闲时挂起不空转。
+                val wakeups = Channel<Unit>(Channel.CONFLATED)
+                launch {
+                    combine(repo.testingNodes, repo.delayResults) { nodes, results -> nodes to results }
+                        .collect { wakeups.trySend(Unit) }
+                }
                 var previousResults = emptyMap<String, TestedDelay>()
-                combine(repo.testingNodes, repo.delayResults) { nodes, results -> nodes to results }
-                    .collect { (nodes, results) ->
-                        if (isCurrent(current)) {
-                            val changedResults = results.filter { (name, delay) -> previousResults[name] != delay }
-                            val display = mergeTestedDelays(current, changedResults)
-                            _uiState.value = _uiState.value.copy(
-                                testingNodes = nodes.toPersistentSet(),
-                                failedDelays = current.failedDelays.toPersistentSet(),
-                                groups = _uiState.value.groups.map { it.withDelays(display) }.toPersistentList(),
-                            )
-                        }
-                        previousResults = results
+                var firstPublish = true
+                while (isActive) {
+                    if (firstPublish) firstPublish = false
+                    else {
+                        wakeups.receive()
+                        delay(DELAY_REFRESH_WINDOW_MS)
                     }
+                    val nodes = repo.testingNodes.value
+                    val results = repo.delayResults.value
+                    val changedResults = withContext(Dispatchers.Default) {
+                        results.filter { (name, delay) -> previousResults[name] != delay }
+                    }
+                    if (!isCurrent(current)) break
+                    if (changedResults.isEmpty()) {
+                        previousResults = results
+                        if (_uiState.value.testingNodes != nodes) {
+                            _uiState.value = _uiState.value.copy(testingNodes = nodes.toPersistentSet())
+                        }
+                        continue
+                    }
+                    val display = mergeTestedDelays(current, changedResults)
+                    val failedPersistent = current.failedDelays.toPersistentSet()
+                    val testingPersistent = nodes.toPersistentSet()
+                    val baseGroups = _uiState.value.groups
+                    val updatedGroups = withContext(Dispatchers.Default) {
+                        baseGroups.map { it.withDelays(display) }.toPersistentList()
+                    }
+                    if (!isCurrent(current)) break
+                    // 计算期间列表被 loadProxies 替换时重排唤醒，不拿旧列表覆盖新快照。
+                    if (_uiState.value.groups !== baseGroups) {
+                        wakeups.trySend(Unit)
+                        continue
+                    }
+                    previousResults = results
+                    _uiState.value = _uiState.value.copy(
+                        testingNodes = testingPersistent,
+                        failedDelays = failedPersistent,
+                        groups = updatedGroups,
+                    )
+                }
             }
         }
         if (repo != null || uuid != null) loadProxies()
@@ -610,9 +647,8 @@ class ProxyViewModel(
                 if (current.isOffline) {
                     runOfflineTest(current, nodes, testUrl)
                 } else {
+                    // 延迟、转圈与失败标记已由 delayResults / testingNodes 流回填，无需重拉整份快照。
                     current.repository?.testDelays(nodes, nodeProviderMap, testUrl)
-                    if (!isCurrent(current)) return@launch
-                    loadProxies()
                 }
             } finally {
                 updateTestingGroups(current, listOf(group), testing = false)
@@ -638,8 +674,6 @@ class ProxyViewModel(
                 } else {
                     val alreadyTesting = current.repository?.testingNodes?.value.orEmpty()
                     current.repository?.testDelays(nodes.filterNot { it in alreadyTesting }, nodeProviderMap, testUrl)
-                    if (!isCurrent(current)) return@launch
-                    loadProxies()
                 }
             } finally {
                 updateTestingGroups(current, names, testing = false)
@@ -761,14 +795,14 @@ class ProxyViewModel(
             return
         }
         current.scope.launch {
+            val repository = current.repository ?: return@launch
+            if (nodeName in repository.testingNodes.value) return@launch
             val provider = nodeProviderMap[nodeName]
             if (provider != null) {
-                current.repository?.getProviderProxyDelay(provider, nodeName, testUrl)
+                repository.getProviderProxyDelay(provider, nodeName, testUrl)
             } else {
-                current.repository?.getProxyDelay(nodeName, testUrl)
+                repository.getProxyDelay(nodeName, testUrl)
             }
-            if (!isCurrent(current)) return@launch
-            loadProxies()
         }
     }
 
@@ -779,11 +813,24 @@ class ProxyViewModel(
     private fun groupOf(name: String): ProxyGroupUi? =
         _uiState.value.groups.firstOrNull { it.name == name }
 
+    // 没有值变化的组原样返回，避免无关组分配 map builder 与 copy。
     private fun ProxyGroupUi.withDelays(results: Map<String, Int>): ProxyGroupUi {
         if (results.isEmpty()) return this
-        val delays = this.delays.toPersistentMap().builder()
-        all.forEach { name -> results[name]?.let { delays[name] = it } }
-        return copy(delays = delays.build())
+        var changed = false
+        for (name in all) {
+            val value = results[name] ?: continue
+            if (delays[name] != value) {
+                changed = true
+                break
+            }
+        }
+        if (!changed) return this
+        val updated = delays.toPersistentMap().builder()
+        for (name in all) {
+            val value = results[name] ?: continue
+            updated[name] = value
+        }
+        return copy(delays = updated.build())
     }
 
     fun clearError() {
@@ -835,5 +882,6 @@ class ProxyViewModel(
         const val MODE_GLOBAL = "global"
         const val MODE_DIRECT = "direct"
         private const val TAG = "ProxyViewModel"
+        private const val DELAY_REFRESH_WINDOW_MS = 100L
     }
 }

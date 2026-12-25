@@ -17,14 +17,16 @@ import com.clashgo.android.domain.model.RulesResponse
 import com.clashgo.android.domain.model.TrafficData
 import com.clashgo.android.domain.model.TestedDelay
 import com.clashgo.android.domain.repository.MihomoRepository
+import java.util.concurrent.atomic.AtomicInteger
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.collections.immutable.persistentMapOf
 import kotlinx.collections.immutable.toPersistentMap
 import kotlinx.collections.immutable.toPersistentSet
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.async
-import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -75,22 +77,33 @@ class MihomoRepositoryImpl(
     ): Result<DelayResult> =
         testDelay(name) { apiClient.getProviderProxyDelay(provider, name, testUrl, timeout) }
 
+    // 固定 worker 从共享索引队列取节点，不为几千个节点各建一个 Deferred；
+    // 并发预算仍由 testDelay 内的全局信号量统一控制（与单测、定时测速共享）。
     override suspend fun testDelays(
         nodes: Collection<String>,
         providerOf: Map<String, String>,
         testUrl: String,
     ) {
+        val queue = nodes.distinct()
+        if (queue.isEmpty()) return
+        val nextIndex = AtomicInteger(0)
         coroutineScope {
-            nodes.distinct().map { name ->
-                async {
-                    val provider = providerOf[name]
-                    if (provider != null) {
-                        getProviderProxyDelay(provider, name, testUrl)
-                    } else {
-                        getProxyDelay(name, testUrl)
+            repeat(minOf(DELAY_CONCURRENCY, queue.size)) {
+                launch {
+                    while (true) {
+                        currentCoroutineContext().ensureActive()
+                        val index = nextIndex.getAndIncrement()
+                        if (index >= queue.size) break
+                        val name = queue[index]
+                        val provider = providerOf[name]
+                        if (provider != null) {
+                            getProviderProxyDelay(provider, name, testUrl)
+                        } else {
+                            getProxyDelay(name, testUrl)
+                        }
                     }
                 }
-            }.awaitAll()
+            }
         }
     }
 
