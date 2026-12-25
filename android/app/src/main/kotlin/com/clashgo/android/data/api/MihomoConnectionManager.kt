@@ -10,6 +10,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChangedBy
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -25,10 +26,13 @@ class MihomoConnectionManager(scope: CoroutineScope) {
 
     init {
         scope.launch {
-            ProxyServiceBridge.state.collect { status ->
-                runCatching { applyStatus(status) }
-                    .onFailure { AppLogger.error(TAG, "failed to apply proxy status ${status.state}", it) }
-            }
+            ProxyServiceBridge.state
+                // 只关心建连入参：errorMessage / errorNotified 等状态字段变化不该拆掉连接池与 WS 重建。
+                .distinctUntilChangedBy { Triple(it.state, it.externalController, it.secret) }
+                .collect { status ->
+                    runCatching { applyStatus(status) }
+                        .onFailure { AppLogger.error(TAG, "failed to apply proxy status ${status.state}", it) }
+                }
         }
     }
 
@@ -45,8 +49,8 @@ class MihomoConnectionManager(scope: CoroutineScope) {
         replace(next)
     }
 
-    // 先拿到锁再换字段和数据流，最后才关掉旧的：先发布新的能保证下游立刻看到，
-    // 不做端点比对是有意的——重连时多重建一次不到 50 毫秒，比状态机比对出竞态划算。
+    // 先拿到锁再换字段和数据流，最后才关掉旧的：先发布新的能保证下游立刻看到。
+    // Running 与外部控制地址 / secret 的转换由上游 distinctUntilChangedBy 去重，Stopped → Running 等状态跃迁照常重建。
     private suspend fun replace(next: MihomoRepository?) {
         mutex.withLock {
             val old = current

@@ -14,6 +14,7 @@ import com.clashgo.android.domain.model.SubscriptionInfo
 import com.clashgo.android.domain.model.TunOverride
 import com.clashgo.android.domain.repository.MihomoRepository
 import com.clashgo.android.platform.PlatformSystemInfo
+import com.clashgo.android.platform.ProxyServiceBridge
 import com.clashgo.android.platform.ProxyServiceController
 import com.clashgo.android.platform.ProxyState
 import com.clashgo.android.platform.TunMode
@@ -36,6 +37,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -601,9 +603,17 @@ class HomeViewModel(
         }
     }
 
+    // 配置变化经热重载完成，服务重载成功会 bump configRevision；本地切换 applyProxyRouting 已同步本地字段，
+    // 不再每 2s 轮询 /configs。回到首页可见时先补拉一次，之后只响应重载事件。
     private fun startRuntimeConfigRefresh() {
         runtimeConfigJob?.cancel()
-        runtimeConfigJob = pollWhileVisible(2000.milliseconds) { refreshRuntimeConfig() }
+        runtimeConfigJob = viewModelScope.launch {
+            uiVisible.collectLatest { visible ->
+                if (!visible) return@collectLatest
+                refreshRuntimeConfig()
+                ProxyServiceBridge.configRevision.drop(1).collect { refreshRuntimeConfig() }
+            }
+        }
     }
 
     private suspend fun refreshRuntimeConfig() {

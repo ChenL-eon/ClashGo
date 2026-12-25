@@ -4,7 +4,7 @@
 
 `MihomoConnectionManager`（`dataModule` single）订阅 `ProxyServiceBridge.state`：Running 时新建 `MihomoRepositoryImpl`，其他状态置 null，切换前同步 close 旧实例。消费方一律经 `connectionManager.repository: StateFlow<MihomoRepository?>`：HomeViewModel 与 `DynamicNotificationManager` 自行 collect，MainActivity collect 后经 `setRepository` 转发给 Proxy / Provider / Connection / DnsQuery 四个 VM。
 
-manager 是唯一持有 `close()` 责任的一方：按 bridge state 自动 connect / disconnect，原子地 close 旧实例并新建。它只看状态、不比对 endpoint，attach 重连多一次重建（< 50ms），换来无竞态。ViewModel 的 `setRepository` 只传信号。
+manager 是唯一持有 `close()` 责任的一方：按 bridge state 自动 connect / disconnect，原子地 close 旧实例并新建。订阅前按 `(state, externalController, secret)` 做 `distinctUntilChangedBy`，忽略 `errorMessage` / `errorNotified` 等不影响建连的字段变化；`Running ↔ Stopped/Starting` 等状态跃迁仍照常重建。ViewModel 的 `setRepository` 只传信号。
 
 首页流量和内存 WS 只在首页可见时收集，切到其它 Tab、进入二级页或退到后台都取消订阅，回首页重新连接；接收帧时核对 repository 身份。连接页与首页速度详情同样按页面生命周期收集 `/connections`，退到后台即停止。通知的流量 WS 独立于页面，仅在动态通知启用、应用和渠道允许通知、本次会话的通知未被划掉时收集。
 
