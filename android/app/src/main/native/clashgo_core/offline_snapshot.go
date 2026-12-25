@@ -44,7 +44,7 @@ type offlineDelaySnapshot struct {
 	Delays map[string]int `json:"delays"`
 }
 
-// 调用方必须持有 results 的锁：每测完一个节点就发布一次累积结果，
+// 调用方必须持有 results 的锁：按限频窗口发布一次累积结果，
 // Kotlin 侧轮询 progressStore 后立即回填界面，不必等整轮结束。
 func publishOfflineDelays(token int32, results map[string]int) {
 	if bytes, err := json.Marshal(offlineDelaySnapshot{Delays: results}); err == nil {
@@ -220,8 +220,9 @@ func clashgoTestOfflineDelays(cWorkDir, cTransform, cKey, cNames, cURL *C.char, 
 		}
 		jobs := make(chan string)
 		var (
-			wg sync.WaitGroup
-			mu sync.Mutex
+			wg          sync.WaitGroup
+			mu          sync.Mutex
+			lastPublish time.Time
 		)
 		for i := 0; i < workers; i++ {
 			wg.Add(1)
@@ -251,7 +252,11 @@ func clashgoTestOfflineDelays(cWorkDir, cTransform, cKey, cNames, cURL *C.char, 
 						}
 						mu.Lock()
 						results[name] = result
-						publishOfflineDelays(token, results)
+						// 持锁做全量 JSON 序列化会阻塞其余 worker；限频发布，最终全量结果由返回值一次交付。
+						if now := time.Now(); now.Sub(lastPublish) >= 120*time.Millisecond {
+							publishOfflineDelays(token, results)
+							lastPublish = now
+						}
 						mu.Unlock()
 					}
 				}
