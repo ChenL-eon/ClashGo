@@ -27,7 +27,7 @@ Ktor 的 `for (frame in incoming)` 在 graceful close 时静默退出，`MihomoW
 - `connectionState` 由四条流共享，语义是「任意一条连着」，按引用计数发布：计数与发布一起放在 `@Synchronized` 里；握手失败的那次未计数，`finally` 按实际计数递减。
 - 日志通道用 `Flow<LogEvent>` 同时发布握手成功、断线与日志；页面连接状态只消费该通道的事件，避免被流量等通道的连接状态干扰。
 - `MihomoConnectionManager` 持有 `CoreLogCollector`，仅在应用前台且 repository 非空时先经 `GET /configs` 读出实际生效的 `log-level` 再订阅 `/logs`：内核推送日志不看 log-level，只按订阅参数过滤；`MainActivity.onStart/onStop` 驱动前台状态，退后台取消任务并清除连接标记，回前台重新订阅。切换 repository 时先取消旧任务，接收帧时在同一把锁内复核实例、前台状态并写入日志模块。
-- 日志页通过 `LifecycleStartEffect` 控制每 120ms 一次的快照发布；内核采集只随应用前后台，与具体页面无关，停止代理保留历史。应用与核心日志分别保存，类型切换和等级筛选只影响查看，导出所选类型的整份日志文件，清空只作用于所选类型。
+- 日志页通过 `LifecycleStartEffect` 控制 `LogViewModel` 的快照订阅（按 `store.revision` 唤醒并以 80ms 窗口合并发布，不用 debounce 以免持续刷屏饿死刷新）；内核采集只随应用前后台，与具体页面无关，停止代理保留历史。应用与核心日志分别保存，类型切换和等级筛选只影响查看，导出所选类型的整份日志文件，清空只作用于所选类型。
 
 ## Flow.catch 是终结操作
 

@@ -1,6 +1,8 @@
 package com.clashgo.android.util
 
+import java.io.BufferedOutputStream
 import java.io.File
+import java.io.FileOutputStream
 import java.io.RandomAccessFile
 import java.nio.charset.StandardCharsets
 
@@ -9,29 +11,58 @@ class FileLogStore(
     private val maxSizeBytes: Long = MAX_LOG_SIZE_BYTES,
 ) {
     private val lock = Any()
+    private var output: BufferedOutputStream? = null
+    private var approxSizeBytes = -1L
 
-    fun append(line: String) = synchronized(lock) {
-        logFile.parentFile?.mkdirs()
-        logFile.appendText(line + "\n")
-        trimToMaxSize()
+    fun append(line: String): Unit = synchronized(lock) {
+        val bytes = (line + "\n").toByteArray(StandardCharsets.UTF_8)
+        val stream = ensureOutput()
+        stream.write(bytes)
+        // 每条 flush 进内核页缓存，进程被杀不丢最后几行；相比反复开关文件只多一次 write 系统调用。
+        stream.flush()
+        approxSizeBytes += bytes.size
+        if (approxSizeBytes > maxSizeBytes) trimToMaxSize()
     }
 
     fun readTail(maxBytes: Long): String = synchronized(lock) {
+        output?.flush()
         if (!logFile.exists()) return@synchronized ""
         readTailBytes(maxBytes).toString(StandardCharsets.UTF_8)
     }
 
     fun readBytes(): ByteArray = synchronized(lock) {
+        output?.flush()
         if (logFile.exists()) logFile.readBytes() else ByteArray(0)
     }
 
     fun clear() = synchronized(lock) {
+        closeOutput()
         if (logFile.exists()) logFile.writeText("")
+        approxSizeBytes = 0L
     }
 
+    fun close() = synchronized(lock) {
+        closeOutput()
+    }
+
+    private fun ensureOutput(): BufferedOutputStream {
+        output?.let { return it }
+        logFile.parentFile?.mkdirs()
+        if (approxSizeBytes < 0L) approxSizeBytes = logFile.length()
+        return BufferedOutputStream(FileOutputStream(logFile, true), BUFFER_SIZE_BYTES)
+            .also { output = it }
+    }
+
+    private fun closeOutput() {
+        runCatching { output?.close() }
+        output = null
+    }
+
+    // 长度在内存里累计，避免每条日志都 stat 文件；只有超过上限才回读并截断。
     private fun trimToMaxSize() {
-        if (logFile.length() <= maxSizeBytes) return
+        closeOutput()
         logFile.writeBytes(readTailBytes(maxSizeBytes / 2))
+        approxSizeBytes = logFile.length()
     }
 
     // 从尾部回读固定字节窗口，不把整个文件读进堆。窗口起点会切在半行中间，故丢掉首行残段；
@@ -52,5 +83,6 @@ class FileLogStore(
 
     companion object {
         const val MAX_LOG_SIZE_BYTES = 5L * 1024L * 1024L
+        private const val BUFFER_SIZE_BYTES = 32 * 1024
     }
 }

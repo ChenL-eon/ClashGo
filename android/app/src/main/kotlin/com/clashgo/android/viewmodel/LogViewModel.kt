@@ -22,6 +22,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -41,52 +42,75 @@ class LogViewModel(private val store: DiagnosticLogStore = AppLogger.logs) : Vie
     val uiState: StateFlow<LogUiState> = _uiState.asStateFlow()
     private val _logs = MutableStateFlow<ImmutableList<LogEntry>>(persistentListOf())
     val logs: StateFlow<ImmutableList<LogEntry>> = _logs.asStateFlow()
-    private var collectionJob: Job? = null
+    private var observingJob: Job? = null
+    private var refreshJob: Job? = null
     private var lastRevision = -1L
 
     fun startObserving() {
-        if (collectionJob != null) return
-        collectionJob = viewModelScope.launch {
-            while (isActive) {
-                refreshLogs()
-                delay(120)
+        if (observingJob != null) return
+        observingJob = viewModelScope.launch {
+            launch {
+                store.coreConnected.collect { connected ->
+                    if (_uiState.value.isConnected != connected) {
+                        _uiState.value = _uiState.value.copy(isConnected = connected)
+                    }
+                }
+            }
+            launch {
+                publishSnapshot(force = true)
+                // 不用 debounce：持续刷屏会让 debounce 永远等不到静默期。改成空闲挂起、有更新后用固定窗口合并，
+                // 空闲零唤醒，高频率日志也能按固定节奏上屏。
+                while (isActive) {
+                    store.revision.first { it != lastRevision }
+                    delay(REFRESH_WINDOW_MS)
+                    publishSnapshot(force = true)
+                }
             }
         }
     }
 
     fun stopObserving() {
-        collectionJob?.cancel()
-        collectionJob = null
+        observingJob?.cancel()
+        observingJob = null
+        refreshJob?.cancel()
+        refreshJob = null
     }
 
     fun setSource(source: LogSource) {
         if (_uiState.value.source == source) return
         _uiState.value = _uiState.value.copy(source = source)
-        refreshLogs(force = true)
+        requestRefresh(force = true)
     }
 
     fun setMinimumLevel(level: LogLevel) {
         if (_uiState.value.minimumLevel == level) return
         _uiState.value = _uiState.value.copy(minimumLevel = level)
-        refreshLogs(force = true)
+        requestRefresh(force = true)
     }
 
-    // 采集独立于页面生命周期，界面只按固定间隔发布快照。
-    private fun refreshLogs(force: Boolean = false) {
-        _uiState.value = _uiState.value.copy(isConnected = store.coreConnected.value)
+    private fun requestRefresh(force: Boolean = false) {
+        refreshJob?.cancel()
+        refreshJob = viewModelScope.launch { publishSnapshot(force = force) }
+    }
+
+    private suspend fun publishSnapshot(force: Boolean) {
+        val source = _uiState.value.source
+        val minimumLevel = _uiState.value.minimumLevel
         val revision = store.revision.value
         if (!force && lastRevision == revision) return
+        val snapshot = withContext(Dispatchers.Default) {
+            store.snapshot(source, minimumLevel).asReversed().toPersistentList()
+        }
+        // 过滤条件在快照期间被切换过则丢弃旧结果；revision 记快照前的版本，期间新到的日志下一轮再补刷。
+        if (_uiState.value.source != source || _uiState.value.minimumLevel != minimumLevel) return
         lastRevision = revision
-        _logs.value = snapshot().toPersistentList()
+        _logs.value = snapshot
     }
-
-    private fun snapshot(): List<LogEntry> =
-        store.snapshot(_uiState.value.source, _uiState.value.minimumLevel).asReversed()
 
     suspend fun clearLogs(): Result<Unit> {
         val source = _uiState.value.source
         return withContext(Dispatchers.IO) { runCatching { store.clear(source) } }
-            .onSuccess { refreshLogs(force = true) }
+            .onSuccess { publishSnapshot(force = true) }
             .onFailure { AppLogger.error("LogExport", "Failed to clear $source logs", it) }
     }
 
@@ -110,6 +134,7 @@ class LogViewModel(private val store: DiagnosticLogStore = AppLogger.logs) : Vie
     }
 
     private companion object {
+        const val REFRESH_WINDOW_MS = 80L
         val EXPORT_TIME_FORMAT = DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss", Locale.ROOT)
     }
 }
