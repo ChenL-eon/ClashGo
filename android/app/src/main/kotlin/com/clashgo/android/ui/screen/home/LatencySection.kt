@@ -89,7 +89,22 @@ private fun LatencyHeader(
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        SmallTitle(text = stringResource(R.string.home_latency))
+        Row(
+            modifier = Modifier.padding(horizontal = 28.dp, vertical = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                imageVector = AppIcons.TestDelay,
+                contentDescription = null,
+                modifier = Modifier.size(16.dp),
+                tint = MiuixTheme.colorScheme.onBackgroundVariant,
+            )
+            SmallTitle(
+                text = stringResource(R.string.home_latency),
+                insideMargin = PaddingValues(0.dp),
+            )
+        }
         Row(
             modifier = Modifier.padding(end = 12.dp),
             verticalAlignment = Alignment.CenterVertically,

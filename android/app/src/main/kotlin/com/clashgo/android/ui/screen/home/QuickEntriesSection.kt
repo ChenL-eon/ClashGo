@@ -34,7 +34,22 @@ fun LazyListScope.quickEntriesSection(
     onNavigateDnsQuery: () -> Unit = {},
 ) {
     item(key = "quick_entries_title") {
-        SmallTitle(text = stringResource(R.string.home_tools))
+        Row(
+            modifier = Modifier.padding(horizontal = 28.dp, vertical = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                imageVector = AppIcons.Appearance,
+                contentDescription = null,
+                modifier = Modifier.size(16.dp),
+                tint = MiuixTheme.colorScheme.onBackgroundVariant,
+            )
+            SmallTitle(
+                text = stringResource(R.string.home_tools),
+                insideMargin = PaddingValues(0.dp),
+            )
+        }
     }
     item(key = "quick_entries") {
         Column(

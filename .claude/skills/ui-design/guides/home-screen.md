@@ -11,7 +11,8 @@
 - 首页卡片内的标题 / 标签统一配 MingCute 线框图标（取自 `AppIcons`），图标与文字垂直居中、间距 6.dp，颜色为 `onSurfaceVariantSummary`，不另加底色。
 - 行内标签图标 16.dp：路由卡「当前节点」`AppIcons.Pin`、「模式」`AppIcons.Route`、「实时流量」`AppIcons.TestDelay`；IP 卡 `AppIcons.Global`、系统卡 `AppIcons.Settings`。
 - 快捷入口卡标题图标 18.dp：外部资源 `AppIcons.Layers`、连接 `AppIcons.Link`、日志 `AppIcons.File`、DNS `AppIcons.Global`。
-- 状态卡沿用状态圆点与「运行时长」`StatusClock` /「当前订阅」`StatusSubscription` 小图标；延迟卡保留各节点状态圆点与刷新图标，不另加图标。
+- 分区标题「延迟」「工具」沿用 `SmallTitle` 样式，在标题前配 16.dp 图标（`AppIcons.TestDelay` / `AppIcons.Appearance`），颜色 `onBackgroundVariant`，间距 6.dp；外层 `padding(horizontal = 28.dp, vertical = 8.dp)` 保持 `SmallTitle` 默认缩进，标题自身 `insideMargin = PaddingValues(0.dp)`。
+- 状态卡沿用状态圆点与「运行时长」`StatusClock` /「当前订阅」`StatusSubscription` 小图标；延迟卡保留各节点状态圆点与刷新图标，不另加卡内图标。
 
 ## 路由卡
 
