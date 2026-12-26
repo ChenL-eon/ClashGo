@@ -6,16 +6,21 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.clashgo.android.R
 import com.clashgo.android.ui.component.cardShadow
+import com.clashgo.android.ui.icon.AppIcons
 import top.yukonga.miuix.kmp.basic.Card
+import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -46,6 +51,7 @@ fun LazyListScope.quickEntriesSection(
                     modifier = Modifier.weight(1f),
                     title = stringResource(R.string.home_providers),
                     subtitle = stringResource(R.string.home_providers_subtitle),
+                    icon = AppIcons.Layers,
                     isRunning = isRunning,
                     onClick = onNavigateProvider,
                 )
@@ -53,6 +59,7 @@ fun LazyListScope.quickEntriesSection(
                     modifier = Modifier.weight(1f),
                     title = stringResource(R.string.home_connections),
                     subtitle = stringResource(R.string.home_connections_subtitle),
+                    icon = AppIcons.Link,
                     isRunning = isRunning,
                     onClick = onNavigateConnection,
                 )
@@ -65,6 +72,7 @@ fun LazyListScope.quickEntriesSection(
                     modifier = Modifier.weight(1f),
                     title = stringResource(R.string.home_logs),
                     subtitle = stringResource(R.string.home_logs_subtitle),
+                    icon = AppIcons.File,
                     isRunning = isRunning,
                     onClick = onNavigateLog,
                 )
@@ -72,6 +80,7 @@ fun LazyListScope.quickEntriesSection(
                     modifier = Modifier.weight(1f),
                     title = stringResource(R.string.home_dns),
                     subtitle = stringResource(R.string.home_dns_subtitle),
+                    icon = AppIcons.Global,
                     isRunning = isRunning,
                     onClick = onNavigateDnsQuery,
                 )
@@ -85,6 +94,7 @@ private fun QuickEntryCard(
     modifier: Modifier = Modifier,
     title: String,
     subtitle: String,
+    icon: ImageVector,
     isRunning: Boolean,
     onClick: () -> Unit,
 ) {
@@ -95,12 +105,23 @@ private fun QuickEntryCard(
         showIndication = isRunning,
         pressFeedbackType = if (isRunning) PressFeedbackType.Sink else PressFeedbackType.None,
     ) {
-        Text(
-            text = title,
-            fontSize = 15.sp,
-            fontWeight = FontWeight.Medium,
-            color = MiuixTheme.colorScheme.onSurface,
-        )
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                modifier = Modifier.size(18.dp),
+                tint = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+            )
+            Text(
+                text = title,
+                fontSize = 15.sp,
+                fontWeight = FontWeight.Medium,
+                color = MiuixTheme.colorScheme.onSurface,
+            )
+        }
         Text(
             text = subtitle,
             fontSize = 12.sp,

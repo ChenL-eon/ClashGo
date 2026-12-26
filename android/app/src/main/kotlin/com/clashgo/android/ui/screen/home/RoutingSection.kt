@@ -92,7 +92,7 @@ private fun RoutingCard(
                     .padding(horizontal = 20.dp, vertical = 18.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                RoutingLabel(stringResource(R.string.home_current_node))
+                RoutingLabel(stringResource(R.string.home_current_node), AppIcons.Pin)
                 Spacer(Modifier.width(12.dp))
                 Row(
                     modifier = Modifier.weight(1f),
@@ -128,7 +128,7 @@ private fun RoutingCard(
                     .padding(horizontal = 20.dp, vertical = 14.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                RoutingLabel(stringResource(R.string.home_mode))
+                RoutingLabel(stringResource(R.string.home_mode), AppIcons.Route)
                 Spacer(Modifier.weight(1f))
                 ModeSegmentedControl(currentMode = currentMode, onModeChange = onModeChange)
             }
@@ -162,7 +162,7 @@ private fun RoutingCard(
                         .padding(horizontal = 20.dp, vertical = 18.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    RoutingLabel(stringResource(R.string.home_realtime_traffic))
+                    RoutingLabel(stringResource(R.string.home_realtime_traffic), AppIcons.TestDelay)
                     Spacer(Modifier.weight(1f))
                     TrafficValue(speed = speed, isRunning = isRunning)
                 }
@@ -172,14 +172,25 @@ private fun RoutingCard(
 }
 
 @Composable
-private fun RoutingLabel(text: String) {
-    Text(
-        text = text,
-        fontSize = 15.sp,
-        fontWeight = FontWeight.Medium,
-        color = MiuixTheme.colorScheme.onSurface,
-        maxLines = 1,
-    )
+private fun RoutingLabel(text: String, icon: ImageVector) {
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            modifier = Modifier.size(16.dp),
+            tint = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+        )
+        Text(
+            text = text,
+            fontSize = 15.sp,
+            fontWeight = FontWeight.Medium,
+            color = MiuixTheme.colorScheme.onSurface,
+            maxLines = 1,
+        )
+    }
 }
 
 @Composable

@@ -6,6 +6,13 @@
 - **时长固定为 `HH:mm:ss`**：20～22.sp 等宽数字（`TextAutoSize` 自动收缩），订阅名为 16.sp、单行省略，与状态标题统一使用 600 字重。标签和底部为 11.sp，文字去掉额外留白。两列按 1.2 / 0.8 权重分配。过渡态保留最后一次运行时长，停止或没有时长时显示 `00:00:00`；满 100 小时显示 `99:99:99`。
 - **过渡保持卡片高度**：启动与停止使用底边 3.dp 不定流光，底部 18.dp 信息行放 14.dp / 1.5.dp 圆环，与提示间隔 6.dp。圆环和文案使用当前操作的语义色。进度只表达真实状态，不显示模拟阶段或百分比；停止后不显示端口。圆点脉冲与流光只在绘制阶段读取动画，按页面生命周期暂停。
 
+## 卡片图标
+
+- 首页卡片内的标题 / 标签统一配 MingCute 线框图标（取自 `AppIcons`），图标与文字垂直居中、间距 6.dp，颜色为 `onSurfaceVariantSummary`，不另加底色。
+- 行内标签图标 16.dp：路由卡「当前节点」`AppIcons.Pin`、「模式」`AppIcons.Route`、「实时流量」`AppIcons.TestDelay`；IP 卡 `AppIcons.Global`、系统卡 `AppIcons.Settings`。
+- 快捷入口卡标题图标 18.dp：外部资源 `AppIcons.Layers`、连接 `AppIcons.Link`、日志 `AppIcons.File`、DNS `AppIcons.Global`。
+- 状态卡沿用状态圆点与「运行时长」`StatusClock` /「当前订阅」`StatusSubscription` 小图标；延迟卡保留各节点状态圆点与刷新图标，不另加图标。
+
 ## 路由卡
 
 第二张 22.dp 圆角卡片竖排三行，行间 `HorizontalDivider`（左右 20.dp 内缩），整卡 `Home.RoutingCard`：
