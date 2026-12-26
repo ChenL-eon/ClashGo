@@ -63,6 +63,11 @@ import top.yukonga.miuix.kmp.squircle.squircleBackground
 import top.yukonga.miuix.kmp.squircle.squircleClip
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
+enum class HomeControlAction(val labelRes: Int) {
+    Start(R.string.home_starting),
+    Stop(R.string.home_stopping),
+}
+
 fun LazyListScope.statusSection(
     state: HomeUiState = HomeUiState(),
     uptime: String = "00:00:00",

@@ -47,17 +47,6 @@ object StatusColors {
         RunState.Stopped -> danger
     }
 
-    @Composable
-    @ReadOnlyComposable
-    fun actionButton(action: ActionKind): ActionPalette {
-        val isDark = LocalAppDarkMode.current
-        return when (action) {
-            ActionKind.Restart -> ActionPalette(if (isDark) Color(0xFF66BB6A) else Color(0xFF43A047))
-            ActionKind.Stop -> ActionPalette(if (isDark) Color(0xFFEF5350) else Color(0xFFE53935))
-            ActionKind.Reload -> ActionPalette(if (isDark) Color(0xFF42A5F5) else Color(0xFF1E88E5))
-        }
-    }
-
     val trafficUpload: Color
         @Composable @ReadOnlyComposable
         get() = if (LocalAppDarkMode.current) Green300Dark else Green600Light
@@ -87,7 +76,3 @@ object StatusColors {
 }
 
 enum class RunState { Running, Pending, Stopped }
-
-enum class ActionKind { Restart, Stop, Reload }
-
-data class ActionPalette(val content: Color)

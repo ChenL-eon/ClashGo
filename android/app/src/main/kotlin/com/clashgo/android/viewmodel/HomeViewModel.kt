@@ -666,10 +666,6 @@ class HomeViewModel(
         serviceController.stop()
     }
 
-    fun restartProxy() {
-        serviceController.restart(getActiveSubscriptionId())
-    }
-
     fun onActiveSubscriptionChanged() {
         serviceController.onActiveSubscriptionChanged()
     }
@@ -692,10 +688,6 @@ class HomeViewModel(
         overrideStore.save(next)
         _uiState.value = _uiState.value.copy(mode = mode ?: _uiState.value.mode, tunStack = stack ?: _uiState.value.tunStack)
         serviceController.restartWhenReady(getActiveSubscriptionId())
-    }
-
-    fun reloadConfig() {
-        serviceController.reloadWhenReady(getActiveSubscriptionId())
     }
 
     fun testLatency() {

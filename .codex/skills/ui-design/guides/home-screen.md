@@ -14,9 +14,9 @@
 - **模式**（宿主 `Home.ProxyMode.Menu`）：三段胶囊（规则 / 全局 / 直连 = `Home.ProxyMode.Rule` / `Global` / `Direct`），容器 `squircleBackground(surfaceContainerHigh, 50.dp)` + `squircleClip(50.dp)`，选中段铺 `primary` 并用 `onPrimary` 文字；每段 `selectable(role = Role.RadioButton)` 并包在 `selectableGroup` 里，点同一项不触发重启，回调仍经 `onModeChange` 接 `HomeViewModel.applyProxyRouting`，与代理页共用 `homeUiState.mode`；未知 mode 回退「规则」。
 - **实时流量**（`Home.SpeedCard`）：左标签，右侧运行态显示「↓ 下行 ↑ 上行」（14.sp，颜色取 `StatusColors.trafficDownload` / `trafficUpload`），停止态显示 `-- B/s`。运行态整行可点打开 `SpeedDetailSheet`，停止态不可点。`TrafficSparkline` 作为行背景水印铺在行容器底层（`matchParentSize` + 外层 `clipToBounds()`）。
 
-## 操作区
+## 启停
 
-独立操作卡只在运行态出现，用 16.dp 圆角、4.dp 内边距承载「热重载 / 重启」两个 38.dp 次要动作（`Home.ReloadButton` / `Home.RestartButton`，中间保留短分隔线）。启动、停止与过渡全部收进状态卡的圆形主按钮，不再单独占一张卡。`HomeControlAction` 仍用于状态卡过渡文案与流光着色。
+启停只有状态卡右侧的圆形主按钮：启动、停止与过渡全部收在这里。首页不再提供热重载或重启按钮，需要重建时先停止再启动。`HomeControlAction` 只含 `Start` / `Stop`，用于状态卡过渡文案与流光着色。
 
 ## 卡内水印绘制
 

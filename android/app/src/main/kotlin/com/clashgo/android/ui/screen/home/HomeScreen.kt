@@ -43,9 +43,7 @@ fun HomeScreen(
     uiState: HomeUiState = HomeUiState(),
     viewModel: HomeViewModel? = null,
     isActive: Boolean = true,
-    onRestart: () -> Unit = {},
     onStop: () -> Unit = {},
-    onReload: () -> Unit = {},
     onTestLatency: () -> Unit = {},
     onNavigateLog: () -> Unit = {},
     onNavigateProvider: () -> Unit = {},
@@ -134,11 +132,6 @@ fun HomeScreen(
                     onNavigateProxy = onNavigateProxy,
                     onModeChange = onModeChange,
                     onSpeedClick = { showSpeedDetail = true },
-                )
-                actionButtonsSection(
-                    onRestart = { requestedAction = HomeControlAction.Restart; onRestart() },
-                    onReload = { requestedAction = HomeControlAction.Reload; onReload() },
-                    isRunning = uiState.isRunning,
                 )
                 overviewCardsSection(
                     state = uiState,

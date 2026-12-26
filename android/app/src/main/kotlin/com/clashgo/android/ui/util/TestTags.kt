@@ -80,8 +80,6 @@ object TestTags {
     object Home {
         const val START = "Home.StartButton"
         const val STOP = "Home.StopButton"
-        const val RESTART = "Home.RestartButton"
-        const val RELOAD = "Home.ReloadButton"
         const val STATUS_CARD = "Home.StatusCard"
         const val ROUTING_CARD = "Home.RoutingCard"
         const val CURRENT_NODE = "Home.CurrentNode"

@@ -52,10 +52,7 @@ Tun / Root / ProfileWorker 的 onCreate 均 `try { startForeground() } catch (Ex
 
 决策单点是 [ProxyServiceController.reloadWhenReady](../../../../android/app/src/main/kotlin/com/clashgo/android/platform/ProxyServiceController.kt)，读 ProxyServiceBridge：`uiState.isRunning` 在 Starting 窗口内仍为 false（同步加载 provider 时可达一分钟），以它为准会漏掉重载。Starting / Stopping 过渡态挂起等待收敛：落到 Running 补一次重载，落到 Stopped / Error 放弃（尊重用户中途的手动停止）。
 
-VPN 下 `reloadWhenReady` 发 `ACTION_RELOAD`：服务重写 `override.run.json`（沿用当前 `tunFd`）与 `profile.transform.json`，再 `POST /clashgo/reload`。内核按启动时的 `--transform` 固定路径重读配置，同 TUN 配置下 `ReCreateTun` 只走 `OnReload`，进程与 `/dev/tun` 文件描述符都不换。配置解析失败返回 400，保留旧配置；其他失败或进程不在则回退 `restartWhenReady`。ROOT 直接回退重启。`reloadWhenReady` 的两个调用方：
-
-- `restartAfterProfileUpdate(uuid)`：订阅更新；见 `subscription` skill 的 `guides/lifecycle.md`。
-- `HomeViewModel.reloadConfig()`：首页热重载。
+VPN 下 `reloadWhenReady` 发 `ACTION_RELOAD`：服务重写 `override.run.json`（沿用当前 `tunFd`）与 `profile.transform.json`，再 `POST /clashgo/reload`。内核按启动时的 `--transform` 固定路径重读配置，同 TUN 配置下 `ReCreateTun` 只走 `OnReload`，进程与 `/dev/tun` 文件描述符都不换。配置解析失败返回 400，保留旧配置；其他失败或进程不在则回退 `restartWhenReady`。ROOT 直接回退重启。唯一调用方是 `restartAfterProfileUpdate(uuid)`（订阅更新），见 `subscription` skill 的 `guides/lifecycle.md`。
 
 切换或删除 active 仍走 `onActiveSubscriptionChanged()` → `restartWhenReady`；删光最后一条时改为 stop + `cancelPendingRestart()`。
 

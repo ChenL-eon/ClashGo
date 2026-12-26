@@ -38,7 +38,7 @@ testTag 挂在最外层节点，按钮文字在子节点，`get` 返回整棵子
 
 | 前缀 | 覆盖 |
 |---|---|
-| `Home.*` | 状态卡 `StatusCard` 与圆形启停按钮 `StartButton` / `StopButton`（运行态另有 `ReloadButton` / `RestartButton`）、路由卡 `RoutingCard`（`CurrentNode` 跳代理页；模式三段胶囊宿主 `ProxyMode.Menu`，选项 `ProxyMode.Rule` / `ProxyMode.Global` / `ProxyMode.Direct`；`SpeedCard` 为实时流量行）、延迟测试、订阅卡 |
+| `Home.*` | 状态卡 `StatusCard` 与圆形启停按钮 `StartButton` / `StopButton`、路由卡 `RoutingCard`（`CurrentNode` 跳代理页；模式三段胶囊宿主 `ProxyMode.Menu`，选项 `ProxyMode.Rule` / `ProxyMode.Global` / `ProxyMode.Direct`；`SpeedCard` 为实时流量行）、延迟测试、订阅卡 |
 | `Proxy.*` | 顶栏 `TestAllDelays` / `SearchButton` / `SettingsButton`；`TestAllDelays` 只在标签风格出现，列表风格隐藏。原生级联菜单宿主 `SettingsMenu`，内部条目由 miuix 生成，按可见文案与选择语义定位。第一层为滚动到已选、风格、排序、布局、尺寸、隐藏超时代理，以及 TUN Stack、GLOBAL 组 |
 | `Dialog.*` | 对话框根节点、通用 `Cancel` / `Confirm`、输入 `Input` 与热点接口扫描 `ScanInterfaces`；按钮默认次要取消、主色确定，单选类只有取消 |
 | `Backup.*` | 本地导出 / 恢复 `ExportLocal` / `RestoreLocal`，恢复模式 `RestoreMerge` / `RestoreOverwrite`，WebDAV 表单 `WebDavUrl` / `WebDavUsername` / `WebDavPassword` 与草稿动作 `WebDavAction.Test/Backup/Restore` |
