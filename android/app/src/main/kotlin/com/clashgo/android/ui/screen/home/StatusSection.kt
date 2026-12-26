@@ -143,13 +143,12 @@ private fun StatusContent(
         insideMargin = PaddingValues(0.dp),
     ) {
         Box(Modifier.fillMaxWidth()) {
-            Column(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
                     Row(
-                        modifier = Modifier.weight(1f),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Spacer(Modifier.size(10.dp).drawWithCache {
@@ -177,75 +176,75 @@ private fun StatusContent(
                             overflow = TextOverflow.Ellipsis,
                         )
                     }
-                    Spacer(Modifier.width(12.dp))
-                    StatusActionButton(isRunning, isStarting, isStopping, onStart, onStop)
-                }
-                Spacer(Modifier.height(18.dp))
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    Column(modifier = Modifier.weight(1.15f)) {
-                        StatusFieldLabel(AppIcons.StatusClock, stringResource(R.string.home_uptime))
-                        Spacer(Modifier.height(4.dp))
-                        Text(
-                            text = when {
-                                isRunning -> uptime
-                                transitioning -> lastRunningUptime
-                                else -> "00:00:00"
-                            },
-                            modifier = Modifier.fillMaxWidth(),
-                            style = StatusValueStyle,
-                            autoSize = TextAutoSize.StepBased(minFontSize = 18.sp, maxFontSize = 22.sp, stepSize = 1.sp),
-                            color = MiuixTheme.colorScheme.onSurface,
-                            maxLines = 1,
-                        )
+                    Spacer(Modifier.height(18.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        Column(modifier = Modifier.weight(1.2f)) {
+                            StatusFieldLabel(AppIcons.StatusClock, stringResource(R.string.home_uptime))
+                            Spacer(Modifier.height(4.dp))
+                            Text(
+                                text = when {
+                                    isRunning -> uptime
+                                    transitioning -> lastRunningUptime
+                                    else -> "00:00:00"
+                                },
+                                modifier = Modifier.fillMaxWidth(),
+                                style = StatusValueStyle,
+                                autoSize = TextAutoSize.StepBased(minFontSize = 18.sp, maxFontSize = 22.sp, stepSize = 1.sp),
+                                color = MiuixTheme.colorScheme.onSurface,
+                                maxLines = 1,
+                            )
+                        }
+                        Column(modifier = Modifier.weight(0.8f)) {
+                            StatusFieldLabel(AppIcons.StatusSubscription, stringResource(R.string.home_active_profile))
+                            Spacer(Modifier.height(4.dp))
+                            Text(
+                                text = state.profileName.ifEmpty { NO_VALUE },
+                                modifier = Modifier.fillMaxWidth(),
+                                style = StatusValueStyle.copy(fontSize = 16.sp, lineHeight = 30.sp),
+                                color = MiuixTheme.colorScheme.onSurface,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
                     }
-                    Column(modifier = Modifier.weight(0.85f)) {
-                        StatusFieldLabel(AppIcons.StatusSubscription, stringResource(R.string.home_active_profile))
-                        Spacer(Modifier.height(4.dp))
-                        Text(
-                            text = state.profileName.ifEmpty { NO_VALUE },
-                            modifier = Modifier.fillMaxWidth(),
-                            style = StatusValueStyle.copy(fontSize = 16.sp, lineHeight = 30.sp),
-                            color = MiuixTheme.colorScheme.onSurface,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                }
-                Spacer(Modifier.height(14.dp))
-                HorizontalDivider()
-                Spacer(Modifier.height(10.dp))
-                Row(
-                    modifier = Modifier.fillMaxWidth().height(18.dp),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    if (transitioning) {
-                        CircularProgressIndicator(
-                            size = 14.dp,
-                            strokeWidth = 1.5.dp,
-                            colors = ProgressIndicatorDefaults.progressIndicatorColors(
-                                foregroundColor = statusTint,
-                                backgroundColor = Color.Transparent,
-                            ),
-                        )
-                        StatusDetailLine(
-                            stringResource(if (isStopping) R.string.home_releasing_resources else R.string.home_establishing_connection),
-                            Modifier.weight(1f),
-                            tint = statusTint,
-                        )
-                    } else {
-                        StatusDetailLine(
-                            "$CORE_NAME${state.version.prefixedOrEmpty(" ")}",
-                            Modifier.weight(1f).alignByBaseline(),
-                        )
-                        if (portsText.isNotEmpty()) {
-                            StatusDetailLine(portsText, Modifier.alignByBaseline())
+                    Spacer(Modifier.height(14.dp))
+                    HorizontalDivider()
+                    Spacer(Modifier.height(10.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth().height(18.dp),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        if (transitioning) {
+                            CircularProgressIndicator(
+                                size = 14.dp,
+                                strokeWidth = 1.5.dp,
+                                colors = ProgressIndicatorDefaults.progressIndicatorColors(
+                                    foregroundColor = statusTint,
+                                    backgroundColor = Color.Transparent,
+                                ),
+                            )
+                            StatusDetailLine(
+                                stringResource(if (isStopping) R.string.home_releasing_resources else R.string.home_establishing_connection),
+                                Modifier.weight(1f),
+                                tint = statusTint,
+                            )
+                        } else {
+                            StatusDetailLine(
+                                "$CORE_NAME${state.version.prefixedOrEmpty(" ")}",
+                                Modifier.weight(1f).alignByBaseline(),
+                            )
+                            if (portsText.isNotEmpty()) {
+                                StatusDetailLine(portsText, Modifier.alignByBaseline())
+                            }
                         }
                     }
                 }
+                Spacer(Modifier.width(16.dp))
+                StatusActionButton(isRunning, isStarting, isStopping, onStart, onStop)
             }
             if (transitioning) {
                 Spacer(Modifier.matchParentSize().drawWithCache {
@@ -279,7 +278,7 @@ private fun StatusActionButton(
     val label = stringResource(if (stopAction) R.string.home_stop else R.string.home_start)
     Box(
         modifier = Modifier
-            .size(72.dp)
+            .size(88.dp)
             .squircleBackground(MiuixTheme.colorScheme.primary, 50.dp)
             .squircleClip(50.dp)
             .clickable(
@@ -293,8 +292,8 @@ private fun StatusActionButton(
     ) {
         if (transitioning) {
             CircularProgressIndicator(
-                size = 28.dp,
-                strokeWidth = 2.5.dp,
+                size = 34.dp,
+                strokeWidth = 3.dp,
                 colors = ProgressIndicatorDefaults.progressIndicatorColors(
                     foregroundColor = MiuixTheme.colorScheme.onPrimary,
                     backgroundColor = Color.Transparent,
@@ -304,7 +303,7 @@ private fun StatusActionButton(
             Icon(
                 imageVector = if (stopAction) AppIcons.Stop else AppIcons.Play,
                 contentDescription = label,
-                modifier = Modifier.size(28.dp),
+                modifier = Modifier.size(36.dp),
                 tint = MiuixTheme.colorScheme.onPrimary,
             )
         }
