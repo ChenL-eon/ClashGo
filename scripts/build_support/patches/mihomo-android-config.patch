@@ -333,10 +333,10 @@ index cad718b6..ecce6714 100644
  	}
  }
 diff --git a/main.go b/main.go
-index 972caf8b..cb2d1a22 100644
+index a6385e9b..84aafd94 100644
 --- a/main.go
 +++ b/main.go
-@@ -71,6 +71,7 @@ func init() {
+@@ -72,6 +72,7 @@ func init() {
  	flag.StringVar(&secret, "secret", os.Getenv("CLASH_OVERRIDE_SECRET"), "override secret for RESTful API")
  	flag.StringVar(&postUp, "post-up", os.Getenv("CLASH_POST_UP"), "set post-up script")
  	flag.StringVar(&postDown, "post-down", os.Getenv("CLASH_POST_DOWN"), "set post-down script")
