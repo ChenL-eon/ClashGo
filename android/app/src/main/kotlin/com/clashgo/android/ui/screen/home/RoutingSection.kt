@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -28,6 +29,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.clashgo.android.R
+import com.clashgo.android.ui.component.cardShadow
 import com.clashgo.android.ui.icon.AppIcons
 import com.clashgo.android.ui.theme.StatusColors
 import com.clashgo.android.ui.util.TestTags
@@ -72,7 +74,8 @@ private fun RoutingCard(
             .fillMaxWidth()
             .padding(horizontal = 12.dp)
             .padding(vertical = 6.dp)
-            .testTag(TestTags.Home.ROUTING_CARD),
+            .testTag(TestTags.Home.ROUTING_CARD)
+            .cardShadow(RoundedCornerShape(22.dp)),
         cornerRadius = 22.dp,
         insideMargin = PaddingValues(0.dp),
     ) {

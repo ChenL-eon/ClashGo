@@ -19,6 +19,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.clashgo.android.R
+import com.clashgo.android.ui.component.cardShadow
 import com.clashgo.android.ui.theme.StatusColors
 import com.clashgo.android.viewmodel.MemorySnapshot
 import com.clashgo.android.viewmodel.SystemInfoSnapshot
@@ -42,7 +43,8 @@ fun LazyListScope.systemCardsSection(
             Card(
                 modifier = Modifier
                     .weight(1f)
-                    .fillMaxHeight(),
+                    .fillMaxHeight()
+                    .cardShadow(),
                 insideMargin = PaddingValues(16.dp),
             ) {
                 Row(
@@ -66,7 +68,8 @@ fun LazyListScope.systemCardsSection(
             Card(
                 modifier = Modifier
                     .weight(1f)
-                    .fillMaxHeight(),
+                    .fillMaxHeight()
+                    .cardShadow(),
                 insideMargin = PaddingValues(16.dp),
             ) {
                 Row(

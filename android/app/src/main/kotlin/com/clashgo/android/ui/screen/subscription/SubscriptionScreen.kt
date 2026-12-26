@@ -50,6 +50,7 @@ import com.clashgo.android.ui.component.ListPopupDefaults.MenuPositionProvider
 import com.clashgo.android.ui.component.PopupMenuItem
 import com.clashgo.android.ui.component.blur.BlurredBar
 import com.clashgo.android.ui.component.blur.rememberBlurBackdrop
+import com.clashgo.android.ui.component.cardShadow
 import com.clashgo.android.ui.component.dialogTestTag
 import com.clashgo.android.ui.icon.AppIcons
 import com.clashgo.android.ui.theme.StatusColors
@@ -313,7 +314,8 @@ private fun SubscriptionItem(
             .fillMaxWidth()
             .padding(horizontal = 12.dp)
             .padding(bottom = 12.dp)
-            .testTag(TestTags.Subscription.item(subscription.id)),
+            .testTag(TestTags.Subscription.item(subscription.id))
+            .cardShadow(),
         insideMargin = PaddingValues(16.dp),
         // 长按拖动松手时子节点的点击也按到了 up，这里用拖动状态挡掉，避免顺带切换订阅。
         onClick = { if (!dragging) onSelect() },

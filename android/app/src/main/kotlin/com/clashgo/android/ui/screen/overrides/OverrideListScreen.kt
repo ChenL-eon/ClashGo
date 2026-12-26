@@ -40,6 +40,7 @@ import com.clashgo.android.ui.component.AdaptiveTopAppBar
 import com.clashgo.android.ui.component.DialogButtons
 import com.clashgo.android.ui.component.blur.BlurredBar
 import com.clashgo.android.ui.component.blur.rememberBlurBackdrop
+import com.clashgo.android.ui.component.cardShadow
 import com.clashgo.android.ui.component.dialogTestTag
 import com.clashgo.android.ui.icon.AppIcons
 import com.clashgo.android.ui.util.TestTags
@@ -172,7 +173,8 @@ private fun OverrideItem(
             .fillMaxWidth()
             .padding(horizontal = 12.dp)
             .padding(bottom = 12.dp)
-            .testTag(TestTags.Overrides.item(profile.id)),
+            .testTag(TestTags.Overrides.item(profile.id))
+            .cardShadow(),
         insideMargin = PaddingValues(16.dp),
         onClick = onClick,
         pressFeedbackType = PressFeedbackType.Sink,

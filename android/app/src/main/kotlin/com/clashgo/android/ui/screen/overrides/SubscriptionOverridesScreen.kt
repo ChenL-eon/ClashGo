@@ -33,6 +33,7 @@ import com.clashgo.android.domain.model.OverrideProfile
 import com.clashgo.android.ui.component.AdaptiveTopAppBar
 import com.clashgo.android.ui.component.blur.BlurredBar
 import com.clashgo.android.ui.component.blur.rememberBlurBackdrop
+import com.clashgo.android.ui.component.cardShadow
 import com.clashgo.android.ui.icon.AppIcons
 import com.clashgo.android.ui.util.TestTags
 import com.clashgo.android.ui.util.horizontalCutoutPadding
@@ -182,7 +183,8 @@ private fun SelectionItem(
         modifier = modifier
             .padding(horizontal = 12.dp)
             .padding(bottom = 12.dp)
-            .testTag(TestTags.Overrides.select(profile.id)),
+            .testTag(TestTags.Overrides.select(profile.id))
+            .cardShadow(),
     ) {
         BasicComponent(
             title = profile.name,

@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -22,6 +23,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.clashgo.android.R
+import com.clashgo.android.ui.component.cardShadow
 import com.clashgo.android.ui.icon.AppIcons
 import com.clashgo.android.ui.theme.StatusColors
 import com.clashgo.android.ui.util.sheetContentSafePadding
@@ -99,7 +101,7 @@ internal fun SpeedDetailSheet(
 @Composable
 private fun ConnectionRateCard(rate: ConnectionRate, modifier: Modifier = Modifier) {
     Card(
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth().cardShadow(RoundedCornerShape(12.dp)),
         cornerRadius = 12.dp,
         insideMargin = PaddingValues(horizontal = 12.dp, vertical = 12.dp),
         colors = CardDefaults.defaultColors(

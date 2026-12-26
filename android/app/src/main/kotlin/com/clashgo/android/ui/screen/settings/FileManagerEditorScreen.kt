@@ -17,8 +17,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -26,10 +26,11 @@ import androidx.compose.ui.unit.sp
 import com.clashgo.android.R
 import com.clashgo.android.data.bridge.ClashGoCoreBridge
 import com.clashgo.android.platform.ProfileFileManager
-import com.clashgo.android.service.ProfileFileOps
 import com.clashgo.android.platform.showToast
+import com.clashgo.android.service.ProfileFileOps
 import com.clashgo.android.ui.component.blur.BlurredBar
 import com.clashgo.android.ui.component.blur.rememberBlurBackdrop
+import com.clashgo.android.ui.component.cardShadow
 import com.clashgo.android.ui.icon.AppIcons
 import com.clashgo.android.ui.theme.LocalAppDarkMode
 import com.clashgo.android.ui.util.horizontalCutoutPadding
@@ -171,7 +172,8 @@ fun FileManagerEditorScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 12.dp)
-                    .padding(bottom = 12.dp),
+                    .padding(bottom = 12.dp)
+                    .cardShadow(),
             ) {
                 Text(
                     text = stringResource(R.string.file_manager_edit_warning),

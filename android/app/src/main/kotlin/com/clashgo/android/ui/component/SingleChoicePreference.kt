@@ -101,7 +101,7 @@ fun SingleChoiceDialog(
         onDismissFinished = onDismissFinished,
     ) {
         Column(Modifier.heightIn(max = 500.dp)) {
-            Card(Modifier.fillMaxWidth().weight(1f, fill = false)) {
+            Card(Modifier.fillMaxWidth().weight(1f, fill = false).cardShadow()) {
                 Column(Modifier.verticalScroll(rememberScrollState())) {
                     // 候选标记固定在视觉右侧，文本仍按自身内容决定书写方向。
                     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {

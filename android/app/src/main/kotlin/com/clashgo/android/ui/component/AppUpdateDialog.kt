@@ -63,7 +63,7 @@ fun AppUpdateDialog(viewModel: AppUpdateViewModel) {
                     .testTag(TestTags.About.RELEASE_NOTES),
             )
             Spacer(Modifier.height(12.dp))
-            Card(Modifier.fillMaxWidth()) {
+            Card(Modifier.fillMaxWidth().cardShadow()) {
                 ArrowPreference(
                     title = stringResource(R.string.app_update_download),
                     modifier = Modifier.squircleClip(16.dp).testTag(TestTags.About.UPDATE_DOWNLOAD),

@@ -59,6 +59,7 @@ import com.clashgo.android.ui.component.blur.BlurredBar
 import com.clashgo.android.ui.component.blur.ColorBlendToken
 import com.clashgo.android.ui.component.blur.rememberBlurBackdrop
 import com.clashgo.android.ui.component.blur.rememberBlurEnabled
+import com.clashgo.android.ui.component.cardShadow
 import com.clashgo.android.ui.component.effect.BgEffectBackground
 import com.clashgo.android.ui.icon.AppIcons
 import com.clashgo.android.ui.theme.LocalAppDarkMode
@@ -272,7 +273,12 @@ private fun AboutContent(
                     Column(Modifier.padding(bottom = 12.dp)) {
                         appUpdateViewModel?.let { viewModel ->
                             Card(
-                                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp).padding(bottom = 12.dp).then(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 12.dp)
+                                    .padding(bottom = 12.dp)
+                                    .cardShadow()
+                                    .then(
                                     if (backdrop != null) Modifier.textureBlur(
                                         backdrop = backdrop,
                                         shape = RoundedCornerShape(16.dp),

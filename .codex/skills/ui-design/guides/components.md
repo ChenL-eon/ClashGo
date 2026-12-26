@@ -4,6 +4,10 @@
 
 组件用 miuix，图标统一经 `AppIcons` 使用 MingCute 线框；底栏当前项使用同款填充态。页面和 Dialog 的 IconButton 为 40×40dp，图标为 24×24dp；底栏图标为 26dp，点击采用 `NavigationTabItem` 的透明度反馈。Badge 用 `squircleBackground(color, 3.dp)` + 9.sp Bold Monospace。
 
+## 卡片阴影
+
+普通卡片统一用 `Modifier.cardShadow()`；非默认圆角（如首页 22dp、速度详情 12dp）或自绘卡片（如 `ProxyNodeCard`）传入同尺寸 `RoundedCornerShape`。逐行拼接的 `CardSegment` 已自动处理，内部行不会叠出横向阴影。
+
 ## 自定义形状
 
 小尺寸 `CircularProgressIndicator` 必须显式传 `size` 与 `strokeWidth`。绘制直径取自 `size` 参数，单独用 `Modifier.size` 缩小占位会让默认圆环画到控件外面。

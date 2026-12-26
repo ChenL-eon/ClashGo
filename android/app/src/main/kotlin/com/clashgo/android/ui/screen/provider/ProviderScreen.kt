@@ -40,6 +40,7 @@ import com.clashgo.android.R
 import com.clashgo.android.ui.component.AdaptiveTopAppBar
 import com.clashgo.android.ui.component.blur.BlurredBar
 import com.clashgo.android.ui.component.blur.rememberBlurBackdrop
+import com.clashgo.android.ui.component.cardShadow
 import com.clashgo.android.ui.icon.AppIcons
 import com.clashgo.android.ui.util.horizontalCutoutPadding
 import com.clashgo.android.util.formatIsoTimeAsLocalShort
@@ -179,7 +180,8 @@ fun ProviderScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(horizontal = 12.dp)
-                            .padding(bottom = 12.dp),
+                            .padding(bottom = 12.dp)
+                            .cardShadow(),
                     ) {
                         ProviderItem(
                             provider = provider,

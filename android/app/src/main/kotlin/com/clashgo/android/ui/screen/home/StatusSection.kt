@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -47,6 +48,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import com.clashgo.android.R
+import com.clashgo.android.ui.component.cardShadow
 import com.clashgo.android.ui.icon.AppIcons
 import com.clashgo.android.ui.theme.RunState
 import com.clashgo.android.ui.theme.StatusColors
@@ -135,7 +137,8 @@ private fun StatusContent(
             .fillMaxWidth()
             .padding(horizontal = 12.dp)
             .padding(top = 12.dp, bottom = 6.dp)
-            .testTag(TestTags.Home.STATUS_CARD),
+            .testTag(TestTags.Home.STATUS_CARD)
+            .cardShadow(RoundedCornerShape(22.dp)),
         cornerRadius = 22.dp,
         insideMargin = PaddingValues(0.dp),
     ) {

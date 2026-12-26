@@ -43,6 +43,7 @@ import com.clashgo.android.ui.component.CardItem
 import com.clashgo.android.ui.component.DialogButtons
 import com.clashgo.android.ui.component.blur.BlurredBar
 import com.clashgo.android.ui.component.blur.rememberBlurBackdrop
+import com.clashgo.android.ui.component.cardShadow
 import com.clashgo.android.ui.component.dialogTestTag
 import com.clashgo.android.ui.component.groupedCardItems
 import com.clashgo.android.ui.icon.AppIcons
@@ -207,7 +208,8 @@ fun DnsQueryScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(horizontal = 12.dp)
-                            .padding(top = 12.dp, bottom = 6.dp),
+                            .padding(top = 12.dp, bottom = 6.dp)
+                            .cardShadow(),
                         insideMargin = PaddingValues(16.dp),
                     ) {
                         Text(
@@ -229,7 +231,8 @@ fun DnsQueryScreen(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(horizontal = 12.dp)
-                                .padding(bottom = 12.dp),
+                                .padding(bottom = 12.dp)
+                                .cardShadow(),
                             insideMargin = PaddingValues(16.dp),
                         ) {
                             Text(
@@ -264,7 +267,7 @@ fun DnsQueryScreen(
         title = stringResource(R.string.dns_clear_cache),
         onDismissRequest = { showCacheDialog = false },
     ) {
-        Card(Modifier.fillMaxWidth()) {
+        Card(Modifier.fillMaxWidth().cardShadow()) {
             ArrowPreference(
                 title = stringResource(R.string.dns_clear_dns),
                 modifier = Modifier.squircleClip(16.dp).testTag(TestTags.Dns.CLEAR_DNS),

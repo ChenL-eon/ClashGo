@@ -55,6 +55,7 @@ import com.clashgo.android.ui.component.SearchResultStatusEffect
 import com.clashgo.android.ui.component.SearchStatus
 import com.clashgo.android.ui.component.blur.BlurredBar
 import com.clashgo.android.ui.component.blur.rememberBlurBackdrop
+import com.clashgo.android.ui.component.cardShadow
 import com.clashgo.android.ui.component.dialogTestTag
 import com.clashgo.android.ui.component.rememberSearchBarTopPadding
 import com.clashgo.android.ui.component.rememberSearchScreenStatus
@@ -236,7 +237,8 @@ fun RuleOverrideScreen(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(horizontal = 12.dp)
-                                .padding(bottom = 12.dp),
+                                .padding(bottom = 12.dp)
+                                .cardShadow(),
                             insideMargin = PaddingValues(16.dp),
                         ) {
                             Text(text = state.error, color = StatusColors.danger)
@@ -415,7 +417,7 @@ private fun TemplatePickerDialog(
         onDismissRequest = onDismiss,
     ) {
         Column(Modifier.heightIn(max = 500.dp)) {
-            Card(Modifier.fillMaxWidth().weight(1f, fill = false)) {
+            Card(Modifier.fillMaxWidth().weight(1f, fill = false).cardShadow()) {
                 Column(Modifier.verticalScroll(rememberScrollState())) {
                     templates.filter { it.id !in deletedIds }.forEach { template ->
                         RadioButtonPreference(

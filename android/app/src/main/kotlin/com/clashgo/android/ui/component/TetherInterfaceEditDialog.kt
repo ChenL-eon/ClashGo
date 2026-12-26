@@ -154,7 +154,7 @@ private fun ScanResultDialog(
         onDismissRequest = onDismiss,
     ) {
         Column(Modifier.heightIn(max = 500.dp)) {
-            Card(modifier = Modifier.fillMaxWidth().weight(1f, fill = false)) {
+            Card(modifier = Modifier.fillMaxWidth().weight(1f, fill = false).cardShadow()) {
                 LazyColumn {
                     items(candidates) { iface ->
                         val checked = selected[iface] == true

@@ -55,14 +55,15 @@ import com.clashgo.android.ui.component.AdaptiveTopAppBar
 import com.clashgo.android.ui.component.ListPopupDefaults.MenuPositionProvider
 import com.clashgo.android.ui.component.blur.BlurredBar
 import com.clashgo.android.ui.component.blur.rememberBlurBackdrop
+import com.clashgo.android.ui.component.cardShadow
 import com.clashgo.android.ui.icon.AppIcons
 import com.clashgo.android.ui.theme.StatusColors
 import com.clashgo.android.ui.util.TestTags
 import com.clashgo.android.ui.util.horizontalCutoutPadding
-import com.clashgo.android.util.describe
 import com.clashgo.android.util.AppLogger
 import com.clashgo.android.util.LogEntry
 import com.clashgo.android.util.LogFormatter
+import com.clashgo.android.util.describe
 import com.clashgo.android.viewmodel.LogViewModel
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.Card
@@ -73,8 +74,8 @@ import top.yukonga.miuix.kmp.basic.ListPopupColumn
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.PopupPositionProvider
 import top.yukonga.miuix.kmp.basic.Scaffold
-import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TabRow
+import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.squircle.squircleBackground
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -381,7 +382,8 @@ private fun LogCard(entry: LogEntry, isCore: Boolean) {
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 12.dp),
+            .padding(horizontal = 12.dp)
+            .cardShadow(),
         insideMargin = PaddingValues(12.dp),
     ) {
         Column(

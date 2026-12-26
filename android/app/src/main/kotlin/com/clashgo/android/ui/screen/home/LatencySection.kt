@@ -20,6 +20,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.clashgo.android.R
+import com.clashgo.android.ui.component.cardShadow
 import com.clashgo.android.ui.icon.AppIcons
 import com.clashgo.android.ui.theme.StatusColors
 import com.clashgo.android.util.FormatUtils
@@ -43,7 +44,8 @@ fun LazyListScope.latencySection(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 12.dp)
-                .padding(bottom = 6.dp),
+                .padding(bottom = 6.dp)
+                .cardShadow(),
             insideMargin = PaddingValues(16.dp),
         ) {
             Row(

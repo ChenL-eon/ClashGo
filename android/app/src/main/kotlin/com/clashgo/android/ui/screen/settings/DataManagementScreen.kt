@@ -43,6 +43,7 @@ import com.clashgo.android.ui.component.CardItem
 import com.clashgo.android.ui.component.DialogButtons
 import com.clashgo.android.ui.component.blur.BlurredBar
 import com.clashgo.android.ui.component.blur.rememberBlurBackdrop
+import com.clashgo.android.ui.component.cardShadow
 import com.clashgo.android.ui.component.dialogTestTag
 import com.clashgo.android.ui.component.groupedCardItems
 import com.clashgo.android.ui.icon.AppIcons
@@ -128,7 +129,8 @@ fun DataManagementScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 12.dp)
-                        .padding(bottom = 12.dp),
+                        .padding(bottom = 12.dp)
+                        .cardShadow(),
                     insideMargin = PaddingValues(16.dp),
                 ) {
                     Row(
@@ -245,7 +247,7 @@ private fun RestoreModeDialog(
         title = stringResource(R.string.backup_restore_confirm_title),
         onDismissRequest = onDismiss,
     ) {
-        Card(Modifier.fillMaxWidth()) {
+        Card(Modifier.fillMaxWidth().cardShadow()) {
             ArrowPreference(
                 title = stringResource(R.string.backup_restore_merge),
                 summary = stringResource(R.string.backup_restore_merge_summary),
@@ -278,7 +280,7 @@ private fun LocalBackupDialog(
         title = stringResource(R.string.backup_section_local),
         onDismissRequest = onDismiss,
     ) {
-        Card(Modifier.fillMaxWidth()) {
+        Card(Modifier.fillMaxWidth().cardShadow()) {
             ArrowPreference(
                 title = stringResource(R.string.backup_export_local),
                 startAction = {
@@ -375,7 +377,7 @@ private fun WebDavDialog(
                         .testTag(TestTags.Backup.WEBDAV_PASSWORD),
                     label = stringResource(R.string.backup_password),
                 )
-                Card(Modifier.fillMaxWidth()) {
+                Card(Modifier.fillMaxWidth().cardShadow()) {
                     WebDavAction.entries.forEach { item ->
                         RadioButtonPreference(
                             title = stringResource(item.titleRes),

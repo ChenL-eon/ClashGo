@@ -54,6 +54,7 @@ import com.clashgo.android.ui.component.SearchResultStatusEffect
 import com.clashgo.android.ui.component.SearchStatus
 import com.clashgo.android.ui.component.blur.BlurredBar
 import com.clashgo.android.ui.component.blur.rememberBlurBackdrop
+import com.clashgo.android.ui.component.cardShadow
 import com.clashgo.android.ui.component.rememberSearchBarTopPadding
 import com.clashgo.android.ui.component.rememberSearchScreenStatus
 import com.clashgo.android.ui.icon.AppIcons
@@ -358,7 +359,8 @@ fun AppProxyScreen(
                     Card(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 12.dp, vertical = 6.dp),
+                            .padding(horizontal = 12.dp, vertical = 6.dp)
+                            .cardShadow(),
                     ) {
                         RadioButtonPreference(
                             title = stringResource(R.string.app_proxy_allow_all),
@@ -447,7 +449,8 @@ private fun AppItem(
         modifier = Modifier
             .padding(horizontal = 12.dp)
             .padding(bottom = 12.dp)
-            .testTag(TestTags.AppProxy.app(packageName)),
+            .testTag(TestTags.AppProxy.app(packageName))
+            .cardShadow(),
     ) {
         BasicComponent(
             title = appName,

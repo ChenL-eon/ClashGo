@@ -52,6 +52,11 @@ fun CardSegment(
                     top = outerTopPadding,
                     bottom = outerBottomPadding,
                 )
+                .cardSegmentShadow(
+                    isFirst = isFirst,
+                    isLast = isLast,
+                    cornerRadius = cornerRadius,
+                )
                 .then(background)
                 .squircleClip(cornerRadius)
                 .padding(insidePadding),

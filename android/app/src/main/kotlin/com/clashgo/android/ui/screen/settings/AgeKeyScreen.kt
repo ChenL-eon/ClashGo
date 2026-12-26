@@ -28,6 +28,7 @@ import com.clashgo.android.data.bridge.ClashGoCoreBridge
 import com.clashgo.android.platform.showToast
 import com.clashgo.android.ui.component.CardItem
 import com.clashgo.android.ui.component.DialogButtons
+import com.clashgo.android.ui.component.cardShadow
 import com.clashgo.android.ui.component.dialogTestTag
 import com.clashgo.android.ui.component.groupedCardItems
 import com.clashgo.android.ui.platform.setPlainText
@@ -105,7 +106,7 @@ fun AgeKeyScreen(
                     KeyText(stringResource(R.string.age_key_public), pair.publicKey)
                 }
                 Spacer(Modifier.height(12.dp))
-                Card(Modifier.fillMaxWidth()) {
+                Card(Modifier.fillMaxWidth().cardShadow()) {
                     ArrowPreference(
                         title = stringResource(R.string.age_key_copy_secret),
                         modifier = Modifier.squircleClip(16.dp).testTag(TestTags.AgeKey.COPY_SECRET),
