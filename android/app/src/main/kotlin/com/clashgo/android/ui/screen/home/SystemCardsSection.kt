@@ -45,7 +45,7 @@ fun LazyListScope.systemCardsSection(
                     .weight(1f)
                     .fillMaxHeight()
                     .cardShadow(),
-                insideMargin = PaddingValues(16.dp),
+                insideMargin = PaddingValues(20.dp),
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -70,7 +70,7 @@ fun LazyListScope.systemCardsSection(
                     .weight(1f)
                     .fillMaxHeight()
                     .cardShadow(),
-                insideMargin = PaddingValues(16.dp),
+                insideMargin = PaddingValues(20.dp),
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),

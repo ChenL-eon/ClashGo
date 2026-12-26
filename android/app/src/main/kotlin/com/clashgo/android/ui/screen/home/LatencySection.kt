@@ -46,7 +46,7 @@ fun LazyListScope.latencySection(
                 .padding(horizontal = 12.dp)
                 .padding(bottom = 6.dp)
                 .cardShadow(),
-            insideMargin = PaddingValues(16.dp),
+            insideMargin = PaddingValues(20.dp),
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),

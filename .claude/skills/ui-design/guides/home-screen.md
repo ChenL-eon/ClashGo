@@ -2,13 +2,13 @@
 
 ## 状态卡
 
-- **中性卡片与圆形主按钮**：状态卡用 22.dp 圆角与 16.dp 内边距。左侧是状态圆点、22.sp 半粗体状态文字（过渡态显示当前动作文案）和时长 / 当前订阅两列数据，右侧是 88.dp 圆形主按钮（在整卡高度方向垂直居中）：停止态显示 36.dp 播放图标、点击启动（`Home.StartButton`）；运行态显示停止图标、点击停止（`Home.StopButton`）；过渡态换成 34.dp 进度环并禁用点击（运行态与停止中挂 `StopButton`，其余挂 `StartButton`）。按钮用 `squircleBackground` + `squircleClip(50.dp)` + `clickable(role = Button)`，涟漪才和圆形轮廓一致；图标取自 `AppIcons.Play` / `AppIcons.Stop`（固定快照 `MingCutePlayFill` / `MingCuteStopFill`）。隧道模式不在首页展示，设置在「系统集成」。
+- **中性卡片与圆形主按钮**：状态卡用 22.dp 圆角与 20.dp 内边距。左侧是状态圆点、22.sp 半粗体状态文字（过渡态显示当前动作文案）和时长 / 当前订阅两列数据，右侧是 88.dp 圆形主按钮（在整卡高度方向垂直居中）：停止态显示 36.dp 播放图标、点击启动（`Home.StartButton`）；运行态显示停止图标、点击停止（`Home.StopButton`）；过渡态换成 34.dp 进度环并禁用点击（运行态与停止中挂 `StopButton`，其余挂 `StartButton`）。按钮用 `squircleBackground` + `squircleClip(50.dp)` + `clickable(role = Button)`，涟漪才和圆形轮廓一致；图标取自 `AppIcons.Play` / `AppIcons.Stop`（固定快照 `MingCutePlayFill` / `MingCuteStopFill`）。隧道模式不在首页展示，设置在「系统集成」。首页各卡片内容内边距统一 20.dp（状态卡与路由卡手写 padding，其余卡片设 `insideMargin = PaddingValues(20.dp)`）。
 - **时长固定为 `HH:mm:ss`**：20～22.sp 等宽数字（`TextAutoSize` 自动收缩），订阅名为 16.sp、单行省略，与状态标题统一使用 600 字重。标签和底部为 11.sp，文字去掉额外留白。两列按 1.2 / 0.8 权重分配。过渡态保留最后一次运行时长，停止或没有时长时显示 `00:00:00`；满 100 小时显示 `99:99:99`。
 - **过渡保持卡片高度**：启动与停止使用底边 3.dp 不定流光，底部 18.dp 信息行放 14.dp / 1.5.dp 圆环，与提示间隔 6.dp。圆环和文案使用当前操作的语义色。进度只表达真实状态，不显示模拟阶段或百分比；停止后不显示端口。圆点脉冲与流光只在绘制阶段读取动画，按页面生命周期暂停。
 
 ## 路由卡
 
-第二张 22.dp 圆角卡片竖排三行，行间 `HorizontalDivider`（左右 16.dp 内缩），整卡 `Home.RoutingCard`：
+第二张 22.dp 圆角卡片竖排三行，行间 `HorizontalDivider`（左右 20.dp 内缩），整卡 `Home.RoutingCard`：
 
 - **当前节点**（`Home.CurrentNode`）：整行可点切到代理页（`mainPagerState.animateToPage(1)`），右侧节点名 + `ChevronRight`。节点名取自 `ProxyViewModel.currentNodeName`：`groups` 已按当前模式排好序，第一个 `now` 非空的组就是当前出口；取不到时显示「未选择」。首页不另拉 `/proxies`，状态单一来源于 `ProxyViewModel`。
 - **模式**（宿主 `Home.ProxyMode.Menu`）：三段胶囊（规则 / 全局 / 直连 = `Home.ProxyMode.Rule` / `Global` / `Direct`），容器 `squircleBackground(surfaceContainerHigh, 50.dp)` + `squircleClip(50.dp)`，选中段铺 `primary` 并用 `onPrimary` 文字；每段 `selectable(role = Role.RadioButton)` 并包在 `selectableGroup` 里，点同一项不触发重启，回调仍经 `onModeChange` 接 `HomeViewModel.applyProxyRouting`，与代理页共用 `homeUiState.mode`；未知 mode 回退「规则」。
@@ -22,7 +22,7 @@
 
 速度折线图 [TrafficSparkline](../../../../android/app/src/main/kotlin/com/clashgo/android/ui/screen/home/TrafficSparkline.kt) 放在路由卡的实时流量行背后，颜色与线条参数取自 `HomeShared.kt` 的 `Watermark*` 常量，新增水印同样复用，浓度才一致。首页不展示订阅用量卡，用量信息只在订阅页呈现。miuix `Card` 走 `squircleSurface`（fill + clip），子内容自动裁到圆角，卡内直接铺满绘制即可。
 
-1. `insideMargin = PaddingValues(0.dp)` + 内层 `Box(fillMaxSize)`，文字放进 `Column(padding(16.dp))`，绘制层才能铺满（`BasicCard` 用 `propagateMinConstraints = true`，`fillMaxHeight` 的 Card 会把 min 约束传给 content）。
+1. `insideMargin = PaddingValues(0.dp)` + 内层 `Box(fillMaxSize)`，文字放进 `Column(padding(20.dp))`，绘制层才能铺满（`BasicCard` 用 `propagateMinConstraints = true`，`fillMaxHeight` 的 Card 会把 min 约束传给 content）。
 2. 绘制层用 `Modifier.matchParentSize()`，不参与测量，卡片高度由文字决定。
 3. 绘制层自身加 `clipToBounds()`，把滑动中的曲线限制在卡内。
 

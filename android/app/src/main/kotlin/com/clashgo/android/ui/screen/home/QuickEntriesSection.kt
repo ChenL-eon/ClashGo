@@ -90,7 +90,7 @@ private fun QuickEntryCard(
 ) {
     Card(
         modifier = modifier.cardShadow(),
-        insideMargin = PaddingValues(16.dp),
+        insideMargin = PaddingValues(20.dp),
         onClick = onClick,
         showIndication = isRunning,
         pressFeedbackType = if (isRunning) PressFeedbackType.Sink else PressFeedbackType.None,

@@ -89,7 +89,7 @@ private fun RoutingCard(
                         onClick = onNavigateProxy,
                     )
                     .testTag(TestTags.Home.CURRENT_NODE)
-                    .padding(horizontal = 16.dp, vertical = 16.dp),
+                    .padding(horizontal = 20.dp, vertical = 18.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 RoutingLabel(stringResource(R.string.home_current_node))
@@ -121,18 +121,18 @@ private fun RoutingCard(
                     )
                 }
             }
-            HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
+            HorizontalDivider(modifier = Modifier.padding(horizontal = 20.dp))
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                    .padding(horizontal = 20.dp, vertical = 14.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 RoutingLabel(stringResource(R.string.home_mode))
                 Spacer(Modifier.weight(1f))
                 ModeSegmentedControl(currentMode = currentMode, onModeChange = onModeChange)
             }
-            HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
+            HorizontalDivider(modifier = Modifier.padding(horizontal = 20.dp))
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -159,7 +159,7 @@ private fun RoutingCard(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 16.dp),
+                        .padding(horizontal = 20.dp, vertical = 18.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     RoutingLabel(stringResource(R.string.home_realtime_traffic))
