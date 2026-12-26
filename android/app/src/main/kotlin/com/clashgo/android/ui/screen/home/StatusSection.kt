@@ -26,6 +26,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -276,10 +277,27 @@ private fun StatusActionButton(
     // 停止中已经进入关停流程，语义上仍归「停止」按钮；启动中归「启动」。
     val stopAction = isStopping || (isRunning && !isStarting)
     val label = stringResource(if (stopAction) R.string.home_stop else R.string.home_start)
+    val primary = MiuixTheme.colorScheme.primary
     Box(
         modifier = Modifier
             .size(88.dp)
-            .squircleBackground(MiuixTheme.colorScheme.primary, 50.dp)
+            .drawBehind {
+                val buttonRadius = size.minDimension / 2f
+                val glowRadius = buttonRadius + 10.dp.toPx()
+                drawCircle(
+                    brush = Brush.radialGradient(
+                        colorStops = arrayOf(
+                            0f to primary.copy(alpha = 0.24f),
+                            buttonRadius / glowRadius to primary.copy(alpha = 0.18f),
+                            1f to Color.Transparent,
+                        ),
+                        center = center,
+                        radius = glowRadius,
+                    ),
+                    radius = glowRadius,
+                )
+            }
+            .squircleBackground(primary, 50.dp)
             .squircleClip(50.dp)
             .clickable(
                 enabled = !transitioning,

@@ -2,7 +2,7 @@
 
 ## 状态卡
 
-- **中性卡片与圆形主按钮**：状态卡用 22.dp 圆角与 20.dp 内边距。左侧是状态圆点、22.sp 半粗体状态文字（过渡态显示当前动作文案）和时长 / 当前订阅两列数据，右侧是 88.dp 圆形主按钮（在整卡高度方向垂直居中）：停止态显示 36.dp 播放图标、点击启动（`Home.StartButton`）；运行态显示停止图标、点击停止（`Home.StopButton`）；过渡态换成 34.dp 进度环并禁用点击（运行态与停止中挂 `StopButton`，其余挂 `StartButton`）。按钮用 `squircleBackground` + `squircleClip(50.dp)` + `clickable(role = Button)`，涟漪才和圆形轮廓一致；图标取自 `AppIcons.Play` / `AppIcons.Stop`（固定快照 `MingCutePlayFill` / `MingCuteStopFill`）。隧道模式不在首页展示，设置在「系统集成」。首页各卡片内容内边距统一 20.dp（状态卡与路由卡手写 padding，其余卡片设 `insideMargin = PaddingValues(20.dp)`）。
+- **中性卡片与圆形主按钮**：状态卡用 22.dp 圆角与 20.dp 内边距。左侧是状态圆点、22.sp 半粗体状态文字（过渡态显示当前动作文案）和时长 / 当前订阅两列数据，右侧是 88.dp 圆形主按钮（在整卡高度方向垂直居中）：停止态显示 36.dp 播放图标、点击启动（`Home.StartButton`）；运行态显示停止图标、点击停止（`Home.StopButton`）；过渡态换成 34.dp 进度环并禁用点击（运行态与停止中挂 `StopButton`，其余挂 `StartButton`）。按钮用 `squircleBackground` + `squircleClip(50.dp)` + `clickable(role = Button)`，涟漪才和圆形轮廓一致；图标取自 `AppIcons.Play` / `AppIcons.Stop`（固定快照 `MingCutePlayFill` / `MingCuteStopFill`）。圆形主按钮外圈带 10.dp 柔和主色光晕（`drawBehind` 径向渐变，边缘透明度 0.18），不改变按钮尺寸与触摸区域。隧道模式不在首页展示，设置在「系统集成」。首页各卡片内容内边距统一 20.dp（状态卡与路由卡手写 padding，其余卡片设 `insideMargin = PaddingValues(20.dp)`）。
 - **时长固定为 `HH:mm:ss`**：20～22.sp 等宽数字（`TextAutoSize` 自动收缩），订阅名为 16.sp、单行省略，与状态标题统一使用 600 字重。标签和底部为 11.sp，文字去掉额外留白。两列按 1.2 / 0.8 权重分配。过渡态保留最后一次运行时长，停止或没有时长时显示 `00:00:00`；满 100 小时显示 `99:99:99`。
 - **过渡保持卡片高度**：启动与停止使用底边 3.dp 不定流光，底部 18.dp 信息行放 14.dp / 1.5.dp 圆环，与提示间隔 6.dp。圆环和文案使用当前操作的语义色。进度只表达真实状态，不显示模拟阶段或百分比；停止后不显示端口。圆点脉冲与流光只在绘制阶段读取动画，按页面生命周期暂停。
 
