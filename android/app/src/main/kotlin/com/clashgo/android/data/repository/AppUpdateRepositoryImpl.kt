@@ -13,20 +13,16 @@ import io.ktor.client.plugins.defaultRequest
 import io.ktor.client.request.get
 import io.ktor.client.request.header
 import io.ktor.client.statement.bodyAsText
+import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.Url
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import kotlinx.serialization.SerialName
-import kotlinx.serialization.Serializable
-import kotlinx.serialization.json.Json
 
 class AppUpdateRepositoryImpl(
     private val proxyResolver: SubscriptionProxyResolver,
 ) : AppUpdateRepository {
-    private val json = Json { ignoreUnknownKeys = true }
-
     override suspend fun checkForUpdate(
         currentVersion: String,
         channel: UpdateChannel,
@@ -41,25 +37,19 @@ class AppUpdateRepositoryImpl(
                     socketTimeoutMillis = 10_000
                     requestTimeoutMillis = 15_000
                 }
+                // 手动处理 releases/latest 的重定向，其余请求直接读 200 响应。
+                followRedirects = false
                 defaultRequest {
-                    header("Accept", "application/vnd.github+json")
                     header("User-Agent", "ClashGo")
                 }
             }.use { client ->
-                // 稳定版单独查询，避免被大量测试版挤出发布列表首页。
-                val stable = client.fetch("$RELEASES_URL/latest", allowMissing = true)
-                    ?.let { json.decodeFromString<GitHubRelease>(it) }
-                    ?.takeUnless { it.prerelease }
-                    ?.toRemoteRelease()
-                    ?.takeIf { it.version.betaNumber == null }
+                val releases = parseFeed(client.fetch(RELEASES_FEED_URL))
                 val candidate = when (channel) {
-                    UpdateChannel.STABLE -> stable
-                    UpdateChannel.TEST -> {
-                        val releases = json.decodeFromString<List<GitHubRelease>>(
-                            requireNotNull(client.fetch("$RELEASES_URL?per_page=100")),
-                        ).mapNotNull { it.toRemoteRelease() }
-                        (releases + listOfNotNull(stable)).maxByOrNull { it.version }
-                    }
+                    UpdateChannel.STABLE -> releases
+                        .filter { it.version.betaNumber == null }
+                        .maxByOrNull { it.version }
+                        ?: client.fetchLatestStable()
+                    UpdateChannel.TEST -> releases.maxByOrNull { it.version }
                 }
                 requireNotNull(candidate) { "No published release for channel $channel" }
                 if (candidate.version > installedVersion) {
@@ -76,35 +66,101 @@ class AppUpdateRepositoryImpl(
         }
     }
 
-    private suspend fun HttpClient.fetch(url: String, allowMissing: Boolean = false): String? {
+    private suspend fun HttpClient.fetch(url: String): String {
         val response = get(url)
-        if (allowMissing && response.status == HttpStatusCode.NotFound) return null
         check(response.status == HttpStatusCode.OK) { "Unexpected release response: ${response.status}" }
         return response.bodyAsText()
     }
 
+    private suspend fun HttpClient.fetchLatestStable(): RemoteRelease? {
+        val response = get("$RELEASES_WEB_URL/latest")
+        check(response.status.value in 300..399) { "Unexpected latest release response: ${response.status}" }
+        val tag = response.headers[HttpHeaders.Location]
+            ?.substringAfter("/releases/tag/", missingDelimiterValue = "")
+            ?.substringBefore("?")
+            ?.substringBefore("#")
+            ?.takeIf { it.isNotBlank() }
+            ?: return null
+        val version = parseVersion(tag)?.takeIf { it.betaNumber == null } ?: return null
+        return RemoteRelease(
+            version = version,
+            info = AppUpdateInfo(tag.removePrefix("v"), "$RELEASES_WEB_URL/tag/$tag", ""),
+        )
+    }
+
     private companion object {
-        const val RELEASES_URL = "https://api.github.com/repos/ChenL-eon/ClashGo/releases"
+        // GitHub 未鉴权 API 按出口 IP 限制 60 次/小时，共享代理节点常返回 403；
+        // releases.atom 与 /releases/latest 属于网页入口，不受该配额影响。
+        const val RELEASES_WEB_URL = "https://github.com/ChenL-eon/ClashGo/releases"
+        const val RELEASES_FEED_URL = "$RELEASES_WEB_URL.atom"
     }
 }
 
-@Serializable
-private data class GitHubRelease(
-    @SerialName("tag_name") val tagName: String,
-    @SerialName("html_url") val htmlUrl: String,
-    val body: String?,
-    val draft: Boolean,
-    val prerelease: Boolean,
-) {
-    fun toRemoteRelease(): RemoteRelease? {
-        if (draft) return null
-        val version = parseVersion(tagName) ?: return null
-        return RemoteRelease(
-            version = version,
-            info = AppUpdateInfo(tagName.removePrefix("v"), htmlUrl, body.orEmpty()),
-        )
+private fun parseFeed(xml: String): List<RemoteRelease> =
+    FEED_ENTRY_PATTERN.findAll(xml).mapNotNull { parseFeedEntry(it.groupValues[1]) }.toList()
+
+private fun parseFeedEntry(entry: String): RemoteRelease? {
+    val link = ENTRY_LINK_PATTERN.find(entry)?.groupValues?.get(1) ?: return null
+    val tag = link.substringAfter("/releases/tag/", missingDelimiterValue = "")
+        .substringBefore("?")
+        .substringBefore("#")
+        .takeIf { it.isNotBlank() }
+        ?: return null
+    val version = parseVersion(tag) ?: return null
+    val rawNotes = ENTRY_CONTENT_PATTERN.find(entry)?.groupValues?.get(1).orEmpty()
+    return RemoteRelease(
+        version = version,
+        info = AppUpdateInfo(
+            latestVersion = tag.removePrefix("v"),
+            releaseUrl = link,
+            releaseNotes = releaseNotesFromHtml(rawNotes),
+        ),
+    )
+}
+
+private fun releaseNotesFromHtml(rawHtml: String): String {
+    val html = decodeEntities(rawHtml)
+    val text = html
+        .replace(Regex("""<hr\s*/?>""", RegexOption.IGNORE_CASE), "\n---\n")
+        .replace(Regex("""<li[^>]*>""", RegexOption.IGNORE_CASE), "\n- ")
+        .replace(Regex("""</li\s*>""", RegexOption.IGNORE_CASE), "")
+        .replace(Regex("""<h[1-6][^>]*>""", RegexOption.IGNORE_CASE), "\n## ")
+        .replace(Regex("""</h[1-6]\s*>""", RegexOption.IGNORE_CASE), "\n")
+        .replace(Regex("""<br\s*/?>""", RegexOption.IGNORE_CASE), "\n")
+        .replace(Regex("""</p\s*>""", RegexOption.IGNORE_CASE), "\n")
+        .replace(Regex("""</?(?:ul|ol|div)[^>]*>""", RegexOption.IGNORE_CASE), "\n")
+        .replace(Regex("""<[^>]+>"""), "")
+    return decodeEntities(text)
+        .lineSequence()
+        .map { it.trimEnd() }
+        .filter { it.isNotBlank() }
+        .joinToString("\n")
+}
+
+private fun decodeEntities(text: String): String = ENTITY_PATTERN.replace(text) { match ->
+    val entity = match.groupValues[1]
+    when {
+        entity == "lt" -> "<"
+        entity == "gt" -> ">"
+        entity == "quot" -> "\""
+        entity == "apos" -> "'"
+        entity == "amp" -> "&"
+        entity == "nbsp" -> " "
+        entity.startsWith("#x", ignoreCase = true) ->
+            entity.drop(2).toIntOrNull(16)?.let(::codePointToString) ?: match.value
+        entity.startsWith("#") ->
+            entity.drop(1).toIntOrNull()?.let(::codePointToString) ?: match.value
+        else -> match.value
     }
 }
+
+private fun codePointToString(codePoint: Int): String =
+    if (Character.isValidCodePoint(codePoint)) String(Character.toChars(codePoint)) else ""
+
+private val FEED_ENTRY_PATTERN = Regex("""<entry>(.*?)</entry>""", RegexOption.DOT_MATCHES_ALL)
+private val ENTRY_LINK_PATTERN = Regex("""<link\b[^>]*\bhref="([^"]+)"[^>]*/?>""")
+private val ENTRY_CONTENT_PATTERN = Regex("""<content[^>]*>(.*?)</content>""", RegexOption.DOT_MATCHES_ALL)
+private val ENTITY_PATTERN = Regex("""&(#x[0-9a-fA-F]+|#\d+|lt|gt|quot|apos|amp|nbsp);""")
 
 private data class RemoteRelease(val version: ParsedVersion, val info: AppUpdateInfo)
 
