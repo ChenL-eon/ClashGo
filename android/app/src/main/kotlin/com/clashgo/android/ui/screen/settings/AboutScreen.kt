@@ -279,13 +279,14 @@ private fun AboutContent(
                                     .padding(bottom = 12.dp)
                                     .cardShadow()
                                     .then(
-                                    if (backdrop != null) Modifier.textureBlur(
-                                        backdrop = backdrop,
-                                        shape = RoundedCornerShape(16.dp),
-                                        blurRadius = 60f,
-                                        colors = BlurColors(blendColors = cardBlendColors),
-                                    ) else Modifier,
-                                ).testTag(TestTags.About.UPDATE_CARD),
+                                        if (backdrop != null) Modifier.textureBlur(
+                                            backdrop = backdrop,
+                                            shape = RoundedCornerShape(16.dp),
+                                            blurRadius = 60f,
+                                            colors = BlurColors(blendColors = cardBlendColors),
+                                        ) else Modifier,
+                                    )
+                                    .testTag(TestTags.About.UPDATE_CARD),
                                 colors = CardDefaults.defaultColors(
                                     if (backdrop != null) Color.Transparent else colorScheme.surfaceContainer,
                                     Color.Transparent,

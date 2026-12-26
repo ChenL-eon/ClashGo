@@ -32,7 +32,6 @@ import com.clashgo.android.util.FormatUtils
 import com.clashgo.android.viewmodel.ConnectionRate
 import kotlinx.collections.immutable.ImmutableList
 import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
@@ -104,9 +103,6 @@ private fun ConnectionRateCard(rate: ConnectionRate, modifier: Modifier = Modifi
         modifier = modifier.fillMaxWidth().cardShadow(RoundedCornerShape(12.dp)),
         cornerRadius = 12.dp,
         insideMargin = PaddingValues(horizontal = 12.dp, vertical = 12.dp),
-        colors = CardDefaults.defaultColors(
-            color = MiuixTheme.colorScheme.onSurface.copy(alpha = 0.04f),
-        ),
     ) {
         Text(
             text = rate.host,
