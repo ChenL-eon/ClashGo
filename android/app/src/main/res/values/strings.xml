@@ -138,8 +138,7 @@
     <string name="home_latency_abnormal">Abnormal</string>
     <string name="home_latency_not_via_rules">Not via rules</string>
 
-    <!-- Home - Overview -->
-    <string name="home_overview">Overview</string>
+    <!-- Home - Tools -->
     <string name="home_speed_detail">Live Connection Rates</string>
     <string name="home_speed_no_active_connection">No active connections</string>
     <string name="home_tools">Tools</string>
@@ -149,19 +148,8 @@
     <string name="home_upload">Upload</string>
     <string name="home_download">Download</string>
 
-    <!-- Home - Bottom Cards -->
-    <string name="home_subscription">Subscription</string>
+    <!-- Home - System -->
     <string name="home_system">System</string>
-    <string name="home_used">Used</string>
-    <string name="home_total">Total</string>
-    <string name="home_subscription_provider_traffic">Proxy Providers</string>
-    <string name="home_subscription_no_provider_traffic">No proxy providers in this subscription</string>
-    <string name="home_subscription_provider_traffic_load_failed">Unable to load provider info</string>
-    <string name="home_provider_update_all">Update all</string>
-    <string name="home_remaining">Remaining</string>
-    <string name="home_expire">Expires</string>
-    <string name="home_no_expire">No expiry</string>
-    <string name="home_expire_unknown">Unknown</string>
 
     <!-- Proxy -->
     <string name="proxy_title">Proxy Groups</string>

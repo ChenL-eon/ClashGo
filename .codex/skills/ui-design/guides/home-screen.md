@@ -20,7 +20,7 @@
 
 ## 卡内水印绘制
 
-速度折线图 [TrafficSparkline](../../../../android/app/src/main/kotlin/com/clashgo/android/ui/screen/home/TrafficSparkline.kt) 放在路由卡的实时流量行背后，订阅卡用量条 [SubscriptionUsageBar](../../../../android/app/src/main/kotlin/com/clashgo/android/ui/screen/home/SubscriptionUsageBar.kt) 放在订阅卡背后，两者共用 `HomeShared.kt` 的 `Watermark*` 常量（用量条的形状就是折线退化成的方波），新增水印同样复用，浓度才一致。miuix `Card` 走 `squircleSurface`（fill + clip），子内容自动裁到圆角，卡内直接铺满绘制即可。
+速度折线图 [TrafficSparkline](../../../../android/app/src/main/kotlin/com/clashgo/android/ui/screen/home/TrafficSparkline.kt) 放在路由卡的实时流量行背后，颜色与线条参数取自 `HomeShared.kt` 的 `Watermark*` 常量，新增水印同样复用，浓度才一致。首页不展示订阅用量卡，用量信息只在订阅页呈现。miuix `Card` 走 `squircleSurface`（fill + clip），子内容自动裁到圆角，卡内直接铺满绘制即可。
 
 1. `insideMargin = PaddingValues(0.dp)` + 内层 `Box(fillMaxSize)`，文字放进 `Column(padding(16.dp))`，绘制层才能铺满（`BasicCard` 用 `propagateMinConstraints = true`，`fillMaxHeight` 的 Card 会把 min 约束传给 content）。
 2. 绘制层用 `Modifier.matchParentSize()`，不参与测量，卡片高度由文字决定。

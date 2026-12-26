@@ -70,7 +70,6 @@ fun HomeScreen(
     val backdrop = rememberBlurBackdrop()
     val blurActive = backdrop != null
     val barColor = if (blurActive) Color.Transparent else MiuixTheme.colorScheme.surface
-    var showSubscriptionTraffic by rememberSaveable { mutableStateOf(false) }
     var showSpeedDetail by rememberSaveable { mutableStateOf(false) }
     var requestedAction by rememberSaveable { mutableStateOf<HomeControlAction?>(null) }
     LaunchedEffect(uiState.isRunning, uiState.isStarting, uiState.isStopping) {
@@ -133,13 +132,6 @@ fun HomeScreen(
                     onModeChange = onModeChange,
                     onSpeedClick = { showSpeedDetail = true },
                 )
-                overviewCardsSection(
-                    state = uiState,
-                    onSubscriptionClick = {
-                        showSubscriptionTraffic = true
-                        viewModel?.refreshProviderTraffic()
-                    },
-                )
                 systemCardsSection(
                     memory = memory,
                     systemInfo = systemInfo,
@@ -160,14 +152,5 @@ fun HomeScreen(
         show = showSpeedDetail,
         rates = topConnectionRates,
         onDismiss = { showSpeedDetail = false },
-    )
-
-    SubscriptionTrafficDialog(
-        show = showSubscriptionTraffic,
-        providers = uiState.providerTraffic,
-        isLoading = uiState.isProviderTrafficLoading,
-        loadFailed = uiState.providerTrafficLoadFailed,
-        onUpdateAll = { viewModel?.updateAllProviders() },
-        onDismiss = { showSubscriptionTraffic = false },
     )
 }

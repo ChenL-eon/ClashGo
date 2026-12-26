@@ -89,7 +89,6 @@ object TestTags {
         const val PROXY_MODE_DIRECT = "Home.ProxyMode.Direct"
         const val LATENCY_TEST = "Home.LatencyTestButton"
         const val SPEED_CARD = "Home.SpeedCard"
-        const val SUBSCRIPTION_CARD = "Home.SubscriptionCard"
     }
 
     object Proxy {

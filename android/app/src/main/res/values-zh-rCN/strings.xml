@@ -136,8 +136,7 @@
     <string name="home_latency_abnormal">异常</string>
     <string name="home_latency_not_via_rules">未走规则</string>
 
-    <!-- Home - Overview -->
-    <string name="home_overview">概览</string>
+    <!-- Home - Tools -->
     <string name="home_speed_detail">实时连接速率</string>
     <string name="home_speed_no_active_connection">暂无活跃连接</string>
     <string name="home_tools">工具</string>
@@ -147,19 +146,8 @@
     <string name="home_upload">上行</string>
     <string name="home_download">下行</string>
 
-    <!-- Home - Bottom Cards -->
-    <string name="home_subscription">订阅</string>
+    <!-- Home - System -->
     <string name="home_system">系统</string>
-    <string name="home_used">已用</string>
-    <string name="home_total">总量</string>
-    <string name="home_subscription_provider_traffic">代理集合</string>
-    <string name="home_subscription_no_provider_traffic">此订阅没有代理集合</string>
-    <string name="home_subscription_provider_traffic_load_failed">无法加载代理集合信息</string>
-    <string name="home_provider_update_all">更新全部</string>
-    <string name="home_remaining">剩余</string>
-    <string name="home_expire">到期</string>
-    <string name="home_no_expire">无到期时间</string>
-    <string name="home_expire_unknown">未知</string>
 
     <!-- Proxy -->
     <string name="proxy_title">代理组</string>

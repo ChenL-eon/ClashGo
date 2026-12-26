@@ -14,13 +14,13 @@ VPN 下 `restartAfterProfileUpdate` 走 `reloadWhenReady`，保留 TUN fd 重读
 
 `SubscriptionRepositoryImpl` 由 Koin `single` 提供，SubscriptionViewModel、HomeViewModel 与 `ProfileWorker` 共用同一实例，看到同一份流量快照。
 
-订阅页与首页流量栏的数据强一致：`resolveProfile` 在 combine 内按 `pending > live provider snapshot > imported 列表` 合并三层，`_liveProvider` 携带 `subscriptionId` 做归属校验。获取结果（创建与更新时间、失败记录、内置链式代理名）始终以已导入版本为准，草稿只覆盖用户设置。三层各有用途：模板订阅列表里 `TrafficInfo` 为空而各 provider 有 header → 用 live；常规单源订阅 providers 为空 → 用列表；File 型两边都没有 → UI 显示 "--"。
+订阅页的流量数据按三层强一致合并：`resolveProfile` 在 combine 内按 `pending > live provider snapshot > imported 列表` 合并三层，`_liveProvider` 携带 `subscriptionId` 做归属校验。获取结果（创建与更新时间、失败记录、内置链式代理名）始终以已导入版本为准，草稿只覆盖用户设置。三层各有用途：模板订阅列表里 `TrafficInfo` 为空而各 provider 有 header → 用 live；常规单源订阅 providers 为空 → 用列表；File 型两边都没有 → UI 显示 "--"。
 
 [HomeViewModel](../../../../android/app/src/main/kotlin/com/clashgo/android/viewmodel/HomeViewModel.kt) 是唯一的 runtime producer：
 
-- `refreshProviderTraffic` 取 GET 快照；`updateAllProviders` 逐个 provider PUT 后再 GET（mihomo 的 `subscriptionInfo` 只在 provider 更新时刷新）。
+- `refreshProviderTraffic` 取 GET 快照。
 - `aggregateProviderInfo` 对所有 `Total > 0` 的 provider 求和，Expire 取最近的非零值，经 `onLiveProviderInfo` 推回 Repository。`subscriptionInfo` 按 provider 各自解析 header，多源 yaml 必须聚合（`values.firstOrNull()` 取到的是 Map 迭代顺序上的任意一个）。
-- 请求开始前取消上一次，并捕获 repository identity、active UUID 与递增的 request ID，每次写 UI 前重验三者；disconnect 或 UUID 改变时 cancel + 清空 + 作废旧 ID；失败只更新错误态，已确认的 live snapshot 保持原样。
+- 请求开始前取消上一次，并捕获 repository identity、active UUID 与递增的 request ID，返回时重验三者；disconnect 或 UUID 改变时 cancel + 作废旧 ID；失败只记日志，已确认的 live snapshot 保持原样。
 
 **Active 订阅名缓存**：通知栏启动时一次性读取 storage 的 `ACTIVE_PROFILE_NAME` 快照。`commitPending` 末尾调用 `syncActiveNameIfActive(uuid, name)`，编辑 active 订阅后通知栏标题随之更新；辅助函数内部对非 active 与同名情况短路（周期性流量更新时通知动画保持连贯）。
 

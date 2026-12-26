@@ -21,7 +21,6 @@ import com.clashgo.android.platform.TunMode
 import com.clashgo.android.platform.showToast
 import com.clashgo.android.util.FormatUtils
 import com.clashgo.android.util.AppLogger
-import com.clashgo.android.util.OperationFeedback
 import kotlin.time.Clock
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
@@ -52,10 +51,6 @@ data class HomeUiState(
     val tunMode: TunMode = TunMode.Vpn,
     val ipv6: Boolean = false,
     val config: MihomoConfig? = null,
-    val subscription: SubscriptionInfo? = null,
-    val providerTraffic: ImmutableList<ProviderTrafficInfo> = persistentListOf(),
-    val isProviderTrafficLoading: Boolean = false,
-    val providerTrafficLoadFailed: Boolean = false,
     val latencyBaidu: Int = -1,
     val latencyCloudflare: Int = -1,
     val latencyGoogle: Int = -1,
@@ -66,21 +61,6 @@ data class HomeUiState(
     val errorMessage: String = "",
     val needsVpnPermission: Boolean = false,
 )
-
-@Immutable
-data class ProviderTrafficInfo(
-    val id: String,
-    val name: String,
-    val nodeCount: Int,
-    val updatedAt: String,
-    val hasTraffic: Boolean,
-    val upload: Long,
-    val download: Long,
-    val total: Long,
-    val expire: Long,
-)
-
-private const val VEHICLE_TYPE_COMPATIBLE = "Compatible"
 
 @Immutable
 data class TrafficHistory(
@@ -188,7 +168,6 @@ class HomeViewModel(
                             isStarting = true,
                             isStopping = false,
                             tunMode = status.tunMode,
-                            subscription = activeSubscriptionInfo(),
                         )
                     }
 
@@ -197,7 +176,6 @@ class HomeViewModel(
                             isStarting = false,
                             isRunning = true,
                             tunMode = status.tunMode,
-                            subscription = activeSubscriptionInfo(),
                         )
                         startTime = if (status.startTime > 0) status.startTime else Clock.System.now().toEpochMilliseconds()
                         mihomoPid = status.mihomoPid
@@ -249,9 +227,6 @@ class HomeViewModel(
         viewModelScope.launch {
             activeSubscription.collect { sub ->
                 _uiState.value = _uiState.value.copy(profileName = sub?.name.orEmpty())
-                if (_uiState.value.isRunning || _uiState.value.isStarting) {
-                    _uiState.value = _uiState.value.copy(subscription = activeSubscriptionInfo())
-                }
                 if (repository != null && getActiveSubscriptionId() != repositorySubscriptionId) {
                     clearProviderTraffic()
                 }
@@ -263,7 +238,6 @@ class HomeViewModel(
         val repo = repository ?: return
         val subscriptionId = getActiveSubscriptionId()
         repositorySubscriptionId = subscriptionId
-        _uiState.value = _uiState.value.copy(subscription = activeSubscriptionInfo())
         startTrafficCollection()
         startMemoryCollection()
         startSystemInfoCollection()
@@ -296,64 +270,11 @@ class HomeViewModel(
         }
     }
 
-    fun refreshProviderTraffic() {
-        val repo = repository ?: return
-        val subscriptionId = repositorySubscriptionId
-        if (getActiveSubscriptionId() != subscriptionId) return
-        refreshProviderTraffic(repo, subscriptionId)
-    }
-
     private fun refreshProviderTraffic(repo: MihomoRepository, subscriptionId: String?) {
         providerTrafficJob?.cancel()
         val requestId = ++providerTrafficRequestId
-        setProviderTrafficLoading(repo, subscriptionId, requestId)
         providerTrafficJob = viewModelScope.launch {
             loadProviderTrafficSnapshot(repo, subscriptionId, requestId)
-        }
-    }
-
-    // mihomo 只在重新拉取订阅源时才刷新用量信息，光查询读到的永远是上次的旧数据。
-    // 所以逐个触发更新（单个失败不影响其他），全部完成后再统一读一遍。
-    fun updateAllProviders() {
-        val repo = repository ?: return
-        val subscriptionId = repositorySubscriptionId
-        if (getActiveSubscriptionId() != subscriptionId) return
-        providerTrafficJob?.cancel()
-        val requestId = ++providerTrafficRequestId
-        setProviderTrafficLoading(repo, subscriptionId, requestId)
-        providerTrafficJob = viewModelScope.launch {
-            val providers = repo.getProviders()
-            if (!isCurrentProviderTrafficRequest(repo, subscriptionId, requestId)) return@launch
-            if (providers.isFailure) {
-                AppLogger.warn("HomeViewModel", "Failed to load providers for update", providers.exceptionOrNull())
-                _uiState.update { it.copy(isProviderTrafficLoading = false) }
-                OperationFeedback.updateResult(0, 1)
-                return@launch
-            }
-            val names = providers.getOrThrow().providers
-                .filterValues { !it.vehicleType.equals(VEHICLE_TYPE_COMPATIBLE, ignoreCase = true) }
-                .map { (fallbackName, provider) -> provider.name.ifBlank { fallbackName } }
-            if (!isCurrentProviderTrafficRequest(repo, subscriptionId, requestId)) return@launch
-            val results = names.map { name ->
-                async {
-                    repo.updateProvider(name).onFailure {
-                        AppLogger.warn("HomeViewModel", "Provider update failed: $name", it)
-                    }
-                }
-            }.awaitAll()
-            if (!isCurrentProviderTrafficRequest(repo, subscriptionId, requestId)) return@launch
-            val succeeded = results.count { it.isSuccess }
-            OperationFeedback.updateResult(succeeded, results.size - succeeded)
-            loadProviderTrafficSnapshot(repo, subscriptionId, requestId)
-        }
-    }
-
-    private fun setProviderTrafficLoading(repo: MihomoRepository, subscriptionId: String?, requestId: Long) {
-        _uiState.update { state ->
-            if (!isCurrentProviderTrafficRequest(repo, subscriptionId, requestId)) state else state.copy(
-                isProviderTrafficLoading = true,
-                providerTrafficLoadFailed = false,
-            )
         }
     }
 
@@ -365,23 +286,11 @@ class HomeViewModel(
         val result = repo.getProviders()
         if (!isCurrentProviderTrafficRequest(repo, subscriptionId, requestId)) return
         result.onSuccess { providers ->
-            _uiState.update { state ->
-                if (!isCurrentProviderTrafficRequest(repo, subscriptionId, requestId)) state else state.copy(
-                    providerTraffic = providerTrafficInfo(providers),
-                    isProviderTrafficLoading = false,
-                    providerTrafficLoadFailed = false,
-                )
-            }
             if (isCurrentProviderTrafficRequest(repo, subscriptionId, requestId)) {
                 onLiveProviderInfo(subscriptionId, aggregateProviderInfo(providers))
             }
         }.onFailure {
-            _uiState.update { state ->
-                if (!isCurrentProviderTrafficRequest(repo, subscriptionId, requestId)) state else state.copy(
-                    isProviderTrafficLoading = false,
-                    providerTrafficLoadFailed = true,
-                )
-            }
+            AppLogger.warn("HomeViewModel", "Failed to load provider info", it)
         }
     }
 
@@ -397,13 +306,6 @@ class HomeViewModel(
     private fun clearProviderTraffic() {
         providerTrafficJob?.cancel()
         providerTrafficRequestId++
-        _uiState.update {
-            it.copy(
-                providerTraffic = persistentListOf(),
-                isProviderTrafficLoading = false,
-                providerTrafficLoadFailed = false,
-            )
-        }
     }
 
     // 必须把所有订阅源的用量加起来。用量信息是每个源各自解析响应头得来的，
@@ -419,40 +321,6 @@ class HomeViewModel(
             Download = valid.sumOf { it.Download },
             Total = valid.sumOf { it.Total },
             Expire = valid.filter { it.Expire > 0 }.minOfOrNull { it.Expire } ?: 0,
-        )
-    }
-
-    private fun providerTrafficInfo(providers: ProvidersResponse): ImmutableList<ProviderTrafficInfo> {
-        return providers.providers
-            .mapNotNull { (fallbackName, provider) ->
-                if (provider.vehicleType.equals(VEHICLE_TYPE_COMPATIBLE, ignoreCase = true)) return@mapNotNull null
-                val info = provider.subscriptionInfo
-                ProviderTrafficInfo(
-                    id = fallbackName,
-                    name = provider.name.ifBlank { fallbackName },
-                    nodeCount = provider.proxies.size,
-                    updatedAt = provider.updatedAt,
-                    hasTraffic = info != null,
-                    upload = info?.Upload ?: 0,
-                    download = info?.Download ?: 0,
-                    total = info?.Total ?: 0,
-                    expire = info?.Expire ?: 0,
-                )
-            }
-            .sortedBy { it.name.lowercase() }
-            .toPersistentList()
-    }
-
-    // 总量小于等于 0 时（不限量套餐，或者服务端根本没给总量）配额的概念不成立，
-    // 返回空让界面显示两个横线、不画用量条。各处卡片一律以此为准，别再各写一份判断。
-    private fun activeSubscriptionInfo(): SubscriptionInfo? {
-        val traffic = activeSubscription.value?.trafficInfo ?: return null
-        if (traffic.total <= 0) return null
-        return SubscriptionInfo(
-            Upload = traffic.upload,
-            Download = traffic.download,
-            Total = traffic.total,
-            Expire = traffic.expire,
         )
     }
 
