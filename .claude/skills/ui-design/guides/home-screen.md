@@ -2,22 +2,28 @@
 
 ## 状态卡
 
-- **中性卡片与模式胶囊**：状态卡用 22.dp 圆角与 16.dp 内边距，顶部为状态圆点、19.sp 半粗体状态文字与代理模式胶囊；胶囊显示当前模式图标（规则 = transfer、全局 = globe、直连 = link）和文案，点击弹 miuix 单选菜单切换，未知值回退「规则」；中部为时长和当前订阅，标签配时钟 / RSS 图标；底部为内核版本与有效端口。隧道模式不在首页胶囊展示，设置在「系统集成」。
-- **时长固定为 `HH:mm:ss`**：20.sp 等宽数字，订阅名为 15.sp、单行省略，与状态标题统一使用 600 字重，两列数值按基线对齐。标签和底部为 11.sp，文字去掉额外留白。过渡态保留最后一次运行时长，停止或没有时长时显示 `00:00:00`；满 100 小时显示 `99:99:99`。
+- **中性卡片与圆形主按钮**：状态卡用 22.dp 圆角与 16.dp 内边距。左侧是状态圆点、22.sp 半粗体状态文字（过渡态显示当前动作文案）和时长 / 当前订阅两列数据，右侧是 72.dp 圆形主按钮：停止态显示播放图标、点击启动（`Home.StartButton`）；运行态显示停止图标、点击停止（`Home.StopButton`）；过渡态换成 28.dp 进度环并禁用点击（运行态与停止中挂 `StopButton`，其余挂 `StartButton`）。按钮用 `squircleBackground` + `squircleClip(50.dp)` + `clickable(role = Button)`，涟漪才和圆形轮廓一致；图标取自 `AppIcons.Play` / `AppIcons.Stop`（固定快照 `MingCutePlayFill` / `MingCuteStopFill`）。隧道模式不在首页展示，设置在「系统集成」。
+- **时长固定为 `HH:mm:ss`**：20～22.sp 等宽数字（`TextAutoSize` 自动收缩），订阅名为 16.sp、单行省略，与状态标题统一使用 600 字重。标签和底部为 11.sp，文字去掉额外留白。两列按 1.15 / 0.85 权重分配。过渡态保留最后一次运行时长，停止或没有时长时显示 `00:00:00`；满 100 小时显示 `99:99:99`。
 - **过渡保持卡片高度**：启动与停止使用底边 3.dp 不定流光，底部 18.dp 信息行放 14.dp / 1.5.dp 圆环，与提示间隔 6.dp。圆环和文案使用当前操作的语义色。进度只表达真实状态，不显示模拟阶段或百分比；停止后不显示端口。圆点脉冲与流光只在绘制阶段读取动画，按页面生命周期暂停。
+
+## 路由卡
+
+第二张 22.dp 圆角卡片竖排三行，行间 `HorizontalDivider`（左右 16.dp 内缩），整卡 `Home.RoutingCard`：
+
+- **当前节点**（`Home.CurrentNode`）：整行可点切到代理页（`mainPagerState.animateToPage(1)`），右侧节点名 + `ChevronRight`。节点名取自 `ProxyViewModel.currentNodeName`：`groups` 已按当前模式排好序，第一个 `now` 非空的组就是当前出口；取不到时显示「未选择」。首页不另拉 `/proxies`，状态单一来源于 `ProxyViewModel`。
+- **模式**（宿主 `Home.ProxyMode.Menu`）：三段胶囊（规则 / 全局 / 直连 = `Home.ProxyMode.Rule` / `Global` / `Direct`），容器 `squircleBackground(surfaceContainerHigh, 50.dp)` + `squircleClip(50.dp)`，选中段铺 `primary` 并用 `onPrimary` 文字；每段 `selectable(role = Role.RadioButton)` 并包在 `selectableGroup` 里，点同一项不触发重启，回调仍经 `onModeChange` 接 `HomeViewModel.applyProxyRouting`，与代理页共用 `homeUiState.mode`；未知 mode 回退「规则」。
+- **实时流量**（`Home.SpeedCard`）：左标签，右侧运行态显示「↓ 下行 ↑ 上行」（14.sp，颜色取 `StatusColors.trafficDownload` / `trafficUpload`），停止态显示 `-- B/s`。运行态整行可点打开 `SpeedDetailSheet`，停止态不可点。`TrafficSparkline` 作为行背景水印铺在行容器底层（`matchParentSize` + 外层 `clipToBounds()`）。
 
 ## 操作区
 
-代理模式入口是状态卡右上角的胶囊（测试 ID `Home.ProxyMode.Menu`），不再单独占一张卡；三个菜单项复用 `PopupMenuItem` 的 RadioButton 语义与选中态，测试 ID 为 `Home.ProxyMode.Rule` / `Global` / `Direct`。弹窗宽度固定 168.dp，但收窄不能动 `popupModifier`：它作用于全屏的点击关闭层，加宽度会连带裁掉点空白退出的响应区域（只剩左侧一条竖带能关）。正确做法是让 `popupModifier` 保持全屏，只给 `ListPopupColumn` 外层 `Box` 设 `Modifier.width(168.dp)`，并同时传 `minWidth = 168.dp`（`ListPopupColumn` 内部把宽度钳在 200～288.dp）。胶囊须用 `squircleClip(50.dp)` 包住背景与 `clickable`，否则按压涟漪会画成直角矩形，与胶囊轮廓不一致。点选同一项不触发重启，回调经首页 `onModeChange` 接到 `HomeViewModel.applyProxyRouting`，与代理页共用同一真值 `homeUiState.mode`。
-
-独立操作卡使用 16.dp 圆角，文字为 13.sp。运行态与过渡态使用 4.dp 内边距与 38.dp 按钮；运行态为「热重载 / 停止 / 重启」，之间保留短分隔线。过渡态收起三栏和分隔线，改为单个居中的禁用文字提示，不放圆环；启动提示用 warning 色，停止提示用主题主色，均为半透明文字。停止态取消内边距，启动按钮以 16.dp 圆角与 46.dp 高度填满卡片，保持操作区高度一致。`HomeControlAction` 仅为上方状态卡保留点击意图。
+独立操作卡只在运行态出现，用 16.dp 圆角、4.dp 内边距承载「热重载 / 重启」两个 38.dp 次要动作（`Home.ReloadButton` / `Home.RestartButton`，中间保留短分隔线）。启动、停止与过渡全部收进状态卡的圆形主按钮，不再单独占一张卡。`HomeControlAction` 仍用于状态卡过渡文案与流光着色。
 
 ## 卡内水印绘制
 
-速度卡折线图 [TrafficSparkline](../../../../android/app/src/main/kotlin/com/clashgo/android/ui/screen/home/TrafficSparkline.kt) 与订阅卡用量条 [SubscriptionUsageBar](../../../../android/app/src/main/kotlin/com/clashgo/android/ui/screen/home/SubscriptionUsageBar.kt) 共用 `HomeShared.kt` 的 `Watermark*` 常量（用量条的形状就是折线退化成的方波），新增水印同样复用，同行两卡的绘图区高度与浓度才一致。miuix `Card` 走 `squircleSurface`（fill + clip），子内容自动裁到圆角，卡内直接铺满绘制即可。
+速度折线图 [TrafficSparkline](../../../../android/app/src/main/kotlin/com/clashgo/android/ui/screen/home/TrafficSparkline.kt) 放在路由卡的实时流量行背后，订阅卡用量条 [SubscriptionUsageBar](../../../../android/app/src/main/kotlin/com/clashgo/android/ui/screen/home/SubscriptionUsageBar.kt) 放在订阅卡背后，两者共用 `HomeShared.kt` 的 `Watermark*` 常量（用量条的形状就是折线退化成的方波），新增水印同样复用，浓度才一致。miuix `Card` 走 `squircleSurface`（fill + clip），子内容自动裁到圆角，卡内直接铺满绘制即可。
 
 1. `insideMargin = PaddingValues(0.dp)` + 内层 `Box(fillMaxSize)`，文字放进 `Column(padding(16.dp))`，绘制层才能铺满（`BasicCard` 用 `propagateMinConstraints = true`，`fillMaxHeight` 的 Card 会把 min 约束传给 content）。
-2. 绘制层用 `Modifier.matchParentSize()`，不参与测量，卡片高度由文字决定，同一 `IntrinsicSize.Min` Row 里的邻卡高度保持一致。
+2. 绘制层用 `Modifier.matchParentSize()`，不参与测量，卡片高度由文字决定。
 3. 绘制层自身加 `clipToBounds()`，把滑动中的曲线限制在卡内。
 
 ## 1Hz 数据的连续动画

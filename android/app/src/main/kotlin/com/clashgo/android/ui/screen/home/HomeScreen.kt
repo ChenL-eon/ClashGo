@@ -51,8 +51,10 @@ fun HomeScreen(
     onNavigateProvider: () -> Unit = {},
     onNavigateConnection: () -> Unit = {},
     onNavigateDnsQuery: () -> Unit = {},
+    onNavigateProxy: () -> Unit = {},
     onStartProxy: () -> Unit = {},
     onModeChange: (String) -> Unit = {},
+    currentNode: String = "",
 ) {
     val scrollBehavior = MiuixScrollBehavior()
 
@@ -122,21 +124,24 @@ fun HomeScreen(
                     state = uiState,
                     uptime = uptime,
                     requestedAction = requestedAction,
+                    onStart = { requestedAction = HomeControlAction.Start; onStartProxy() },
+                    onStop = { requestedAction = HomeControlAction.Stop; onStop() },
+                )
+                routingSection(
+                    state = uiState,
+                    speed = speed,
+                    currentNode = currentNode,
+                    onNavigateProxy = onNavigateProxy,
                     onModeChange = onModeChange,
+                    onSpeedClick = { showSpeedDetail = true },
                 )
                 actionButtonsSection(
                     onRestart = { requestedAction = HomeControlAction.Restart; onRestart() },
-                    onStop = { requestedAction = HomeControlAction.Stop; onStop() },
                     onReload = { requestedAction = HomeControlAction.Reload; onReload() },
-                    onStart = { requestedAction = HomeControlAction.Start; onStartProxy() },
                     isRunning = uiState.isRunning,
-                    isStarting = uiState.isStarting,
-                    isStopping = uiState.isStopping,
                 )
                 overviewCardsSection(
-                    speed = speed,
                     state = uiState,
-                    onSpeedClick = { showSpeedDetail = true },
                     onSubscriptionClick = {
                         showSubscriptionTraffic = true
                         viewModel?.refreshProviderTraffic()

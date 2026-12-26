@@ -3,13 +3,9 @@ package com.clashgo.android.ui.screen.home
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.runtime.Composable
@@ -24,7 +20,6 @@ import com.clashgo.android.domain.model.SubscriptionInfo
 import com.clashgo.android.ui.theme.StatusColors
 import com.clashgo.android.util.FormatUtils
 import com.clashgo.android.viewmodel.HomeUiState
-import com.clashgo.android.viewmodel.SpeedSnapshot
 import kotlin.math.roundToInt
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.SmallTitle
@@ -32,87 +27,24 @@ import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.PressFeedbackType
 
+// 实时流量已经并入路由卡，概览区只剩订阅用量一张卡。
 fun LazyListScope.overviewCardsSection(
-    speed: SpeedSnapshot = SpeedSnapshot(),
     state: HomeUiState = HomeUiState(),
-    onSpeedClick: () -> Unit = {},
     onSubscriptionClick: () -> Unit = {},
 ) {
     item(key = "overview_title") {
         SmallTitle(text = stringResource(R.string.home_overview))
     }
     item(key = "overview_cards") {
-        Row(
+        SubscriptionCard(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 12.dp)
-                .padding(bottom = 6.dp)
-                .height(IntrinsicSize.Min),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            SpeedCard(
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxHeight(),
-                speed = speed,
-                isRunning = state.isRunning,
-                onClick = onSpeedClick,
-            )
-            SubscriptionCard(
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxHeight(),
-                subscription = state.subscription,
-                isRunning = state.isRunning,
-                onClick = onSubscriptionClick,
-            )
-        }
-    }
-}
-
-@Composable
-private fun SpeedCard(
-    modifier: Modifier = Modifier,
-    speed: SpeedSnapshot,
-    isRunning: Boolean,
-    onClick: () -> Unit,
-) {
-    Card(
-        modifier = modifier,
-        insideMargin = PaddingValues(0.dp),
-        onClick = if (isRunning) onClick else null,
-        showIndication = isRunning,
-        pressFeedbackType = if (isRunning) PressFeedbackType.Sink else PressFeedbackType.None,
-    ) {
-        Box(modifier = Modifier.fillMaxSize()) {
-            TrafficSparkline(
-                modifier = Modifier.matchParentSize(),
-                history = speed.history,
-                uploadColor = StatusColors.trafficUpload,
-                downloadColor = StatusColors.trafficDownload,
-            )
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(16.dp),
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        text = stringResource(R.string.home_speed),
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.Medium,
-                        color = MiuixTheme.colorScheme.onSurface
-                    )
-                    BadgeLabel("NET", StatusColors.trafficDownload)
-                }
-                InfoRow(stringResource(R.string.home_upload), speed.uploadSpeed, Modifier.padding(top = 8.dp))
-                InfoRow(stringResource(R.string.home_download), speed.downloadSpeed, Modifier.padding(top = 4.dp))
-            }
-        }
+                .padding(bottom = 6.dp),
+            subscription = state.subscription,
+            isRunning = state.isRunning,
+            onClick = onSubscriptionClick,
+        )
     }
 }
 
@@ -135,7 +67,7 @@ private fun SubscriptionCard(
         showIndication = isRunning,
         pressFeedbackType = if (isRunning) PressFeedbackType.Sink else PressFeedbackType.None,
     ) {
-        Box(modifier = Modifier.fillMaxSize()) {
+        Box(modifier = Modifier.fillMaxWidth()) {
             if (hasQuota) {
                 SubscriptionUsageBar(
                     modifier = Modifier.matchParentSize(),

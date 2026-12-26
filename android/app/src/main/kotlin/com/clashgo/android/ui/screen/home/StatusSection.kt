@@ -30,13 +30,11 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
@@ -48,10 +46,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
-import com.clashgo.android.BuildConfig
 import com.clashgo.android.R
-import com.clashgo.android.ui.component.ListPopupDefaults.MenuPositionProvider
-import com.clashgo.android.ui.component.PopupMenuItem
 import com.clashgo.android.ui.icon.AppIcons
 import com.clashgo.android.ui.theme.RunState
 import com.clashgo.android.ui.theme.StatusColors
@@ -62,23 +57,21 @@ import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
 import top.yukonga.miuix.kmp.basic.HorizontalDivider
 import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.ListPopupColumn
-import top.yukonga.miuix.kmp.basic.PopupPositionProvider
 import top.yukonga.miuix.kmp.basic.ProgressIndicatorDefaults
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.squircle.squircleBackground
 import top.yukonga.miuix.kmp.squircle.squircleClip
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.window.WindowListPopup
 
 fun LazyListScope.statusSection(
     state: HomeUiState = HomeUiState(),
     uptime: String = "00:00:00",
     requestedAction: HomeControlAction? = null,
-    onModeChange: (String) -> Unit = {},
+    onStart: () -> Unit = {},
+    onStop: () -> Unit = {},
 ) {
     item(key = "status") {
-        StatusContent(state, uptime, requestedAction, onModeChange)
+        StatusContent(state, uptime, requestedAction, onStart, onStop)
     }
 }
 
@@ -87,7 +80,8 @@ private fun StatusContent(
     state: HomeUiState,
     uptime: String,
     requestedAction: HomeControlAction?,
-    onModeChange: (String) -> Unit,
+    onStart: () -> Unit,
+    onStop: () -> Unit,
 ) {
     val isRunning = state.isRunning
     val isStarting = state.isStarting
@@ -131,14 +125,6 @@ private fun StatusContent(
     val tproxyLabel = if (tproxyPort > 0) stringResource(R.string.home_port_tproxy, tproxyPort) else ""
     val portsText = listOf(mixedLabel, tproxyLabel).filter { it.isNotEmpty() }.joinToString(" · ")
 
-    val modeChoices = listOf(
-        Triple("rule", stringResource(R.string.proxy_mode_rule), AppIcons.ProxyModeRule),
-        Triple("global", stringResource(R.string.proxy_mode_global), AppIcons.ProxyModeGlobal),
-        Triple("direct", stringResource(R.string.proxy_mode_direct), AppIcons.ProxyModeDirect),
-    )
-    val currentMode = modeChoices.firstOrNull { it.first.equals(state.mode, ignoreCase = true) } ?: modeChoices.first()
-    var showModeMenu by remember { mutableStateOf(false) }
-
     Card(
         modifier = Modifier
             .fillMaxWidth()
@@ -150,119 +136,75 @@ private fun StatusContent(
     ) {
         Box(Modifier.fillMaxWidth()) {
             Column(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Spacer(Modifier.size(10.dp).drawWithCache {
-                        onDrawBehind {
-                            if (isRunning || transitioning) {
-                                drawCircle(statusTint.copy(alpha = (1f - phase.value) * 0.35f), radius = size.width * (0.5f + phase.value * 0.55f))
-                            }
-                            drawCircle(statusTint)
-                        }
-                    })
-                    Spacer(Modifier.width(10.dp))
-                    Text(
-                        text = when {
-                            pending != null -> stringResource(pending.labelRes)
-                            isRunning -> stringResource(R.string.home_running)
-                            else -> stringResource(R.string.home_stopped)
-                        },
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Row(
                         modifier = Modifier.weight(1f),
-                        fontSize = 19.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MiuixTheme.colorScheme.onSurface,
-                    )
-                    Box {
-                        Row(
-                            modifier = Modifier
-                                .squircleBackground(MiuixTheme.colorScheme.surfaceContainerHigh, 50.dp)
-                                .squircleClip(50.dp)
-                                .clickable(onClickLabel = stringResource(R.string.proxy_switch_mode)) { showModeMenu = true }
-                                .padding(horizontal = 10.dp, vertical = 5.dp)
-                                .testTag(TestTags.Home.PROXY_MODE_MENU),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        ) {
-                            Icon(currentMode.third, null, Modifier.size(12.dp), tint = StatusColors.healthy)
-                            Text(
-                                text = currentMode.second,
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                letterSpacing = 0.sp,
-                                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                            )
-                        }
-                        WindowListPopup(
-                            show = showModeMenu,
-                            popupPositionProvider = MenuPositionProvider,
-                            alignment = PopupPositionProvider.Align.TopEnd,
-                            onDismissRequest = { showModeMenu = false },
-                            minWidth = 168.dp,
-                        ) {
-                            Box(
-                                Modifier
-                                    .width(168.dp)
-                                    .semantics { testTagsAsResourceId = BuildConfig.DEBUG },
-                            ) {
-                                ListPopupColumn {
-                                    modeChoices.forEachIndexed { index, (value, label, icon) ->
-                                        PopupMenuItem(
-                                            title = label,
-                                            modifier = Modifier.testTag(
-                                                when (value) {
-                                                    "global" -> TestTags.Home.PROXY_MODE_GLOBAL
-                                                    "direct" -> TestTags.Home.PROXY_MODE_DIRECT
-                                                    else -> TestTags.Home.PROXY_MODE_RULE
-                                                },
-                                            ),
-                                            icon = icon,
-                                            isSelected = value == currentMode.first,
-                                            role = Role.RadioButton,
-                                            index = index,
-                                            optionCount = modeChoices.size,
-                                            onClick = {
-                                                showModeMenu = false
-                                                if (value != currentMode.first) onModeChange(value)
-                                            },
-                                        )
-                                    }
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Spacer(Modifier.size(10.dp).drawWithCache {
+                            onDrawBehind {
+                                if (isRunning || transitioning) {
+                                    drawCircle(
+                                        statusTint.copy(alpha = (1f - phase.value) * 0.35f),
+                                        radius = size.width * (0.5f + phase.value * 0.55f),
+                                    )
                                 }
+                                drawCircle(statusTint)
                             }
-                        }
+                        })
+                        Spacer(Modifier.width(10.dp))
+                        Text(
+                            text = when {
+                                pending != null -> stringResource(pending.labelRes)
+                                isRunning -> stringResource(R.string.home_running)
+                                else -> stringResource(R.string.home_stopped)
+                            },
+                            fontSize = 22.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MiuixTheme.colorScheme.onSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
                     }
+                    Spacer(Modifier.width(12.dp))
+                    StatusActionButton(isRunning, isStarting, isStopping, onStart, onStop)
                 }
-                Spacer(Modifier.height(16.dp))
+                Spacer(Modifier.height(18.dp))
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    StatusFieldLabel(AppIcons.StatusClock, stringResource(R.string.home_uptime), Modifier.weight(1f))
-                    StatusFieldLabel(AppIcons.StatusSubscription, stringResource(R.string.home_active_profile), Modifier.weight(1f))
-                }
-                Spacer(Modifier.height(4.dp))
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    Text(
-                        text = when {
-                            isRunning -> uptime
-                            transitioning -> lastRunningUptime
-                            else -> "00:00:00"
-                        },
-                        modifier = Modifier.weight(1f).alignByBaseline(),
-                        style = StatusValueStyle,
-                        autoSize = TextAutoSize.StepBased(minFontSize = 18.sp, maxFontSize = 20.sp, stepSize = 1.sp),
-                        color = MiuixTheme.colorScheme.onSurface,
-                        maxLines = 1,
-                    )
-                    Text(
-                        text = state.profileName.ifEmpty { NO_VALUE },
-                        modifier = Modifier.weight(1f).alignByBaseline(),
-                        style = StatusValueStyle.copy(fontSize = 15.sp),
-                        color = MiuixTheme.colorScheme.onSurface,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
+                    Column(modifier = Modifier.weight(1.15f)) {
+                        StatusFieldLabel(AppIcons.StatusClock, stringResource(R.string.home_uptime))
+                        Spacer(Modifier.height(4.dp))
+                        Text(
+                            text = when {
+                                isRunning -> uptime
+                                transitioning -> lastRunningUptime
+                                else -> "00:00:00"
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                            style = StatusValueStyle,
+                            autoSize = TextAutoSize.StepBased(minFontSize = 18.sp, maxFontSize = 22.sp, stepSize = 1.sp),
+                            color = MiuixTheme.colorScheme.onSurface,
+                            maxLines = 1,
+                        )
+                    }
+                    Column(modifier = Modifier.weight(0.85f)) {
+                        StatusFieldLabel(AppIcons.StatusSubscription, stringResource(R.string.home_active_profile))
+                        Spacer(Modifier.height(4.dp))
+                        Text(
+                            text = state.profileName.ifEmpty { NO_VALUE },
+                            modifier = Modifier.fillMaxWidth(),
+                            style = StatusValueStyle.copy(fontSize = 16.sp, lineHeight = 30.sp),
+                            color = MiuixTheme.colorScheme.onSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
                 }
                 Spacer(Modifier.height(14.dp))
                 HorizontalDivider()
@@ -316,6 +258,52 @@ private fun StatusContent(
 }
 
 @Composable
+private fun StatusActionButton(
+    isRunning: Boolean,
+    isStarting: Boolean,
+    isStopping: Boolean,
+    onStart: () -> Unit,
+    onStop: () -> Unit,
+) {
+    val transitioning = isStarting || isStopping
+    // 停止中已经进入关停流程，语义上仍归「停止」按钮；启动中归「启动」。
+    val stopAction = isRunning || isStopping
+    val label = stringResource(if (stopAction) R.string.home_stop else R.string.home_start)
+    Box(
+        modifier = Modifier
+            .size(72.dp)
+            .squircleBackground(MiuixTheme.colorScheme.primary, 50.dp)
+            .squircleClip(50.dp)
+            .clickable(
+                enabled = !transitioning,
+                onClickLabel = label,
+                role = Role.Button,
+                onClick = if (stopAction) onStop else onStart,
+            )
+            .testTag(if (stopAction) TestTags.Home.STOP else TestTags.Home.START),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (transitioning) {
+            CircularProgressIndicator(
+                size = 28.dp,
+                strokeWidth = 2.5.dp,
+                colors = ProgressIndicatorDefaults.progressIndicatorColors(
+                    foregroundColor = MiuixTheme.colorScheme.onPrimary,
+                    backgroundColor = Color.Transparent,
+                ),
+            )
+        } else {
+            Icon(
+                imageVector = if (stopAction) AppIcons.Stop else AppIcons.Play,
+                contentDescription = label,
+                modifier = Modifier.size(28.dp),
+                tint = MiuixTheme.colorScheme.onPrimary,
+            )
+        }
+    }
+}
+
+@Composable
 private fun StatusFieldLabel(icon: ImageVector, text: String, modifier: Modifier = Modifier) {
     Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         Icon(icon, null, Modifier.size(12.dp), tint = MiuixTheme.colorScheme.onSurfaceVariantSummary)
@@ -345,8 +333,8 @@ private const val NO_VALUE = "--"
 
 private val StatusValueStyle = TextStyle(
     fontFamily = FontFamily.SansSerif,
-    fontSize = 20.sp,
-    lineHeight = 28.sp,
+    fontSize = 22.sp,
+    lineHeight = 30.sp,
     fontWeight = FontWeight.SemiBold,
     fontFeatureSettings = "tnum",
     letterSpacing = 0.sp,

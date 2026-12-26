@@ -105,6 +105,10 @@
     <string name="home_stopped">Stopped</string>
     <string name="home_uptime">Uptime</string>
     <string name="home_active_profile">Active Profile</string>
+    <string name="home_current_node">Current Node</string>
+    <string name="home_node_none">Not Selected</string>
+    <string name="home_mode">Mode</string>
+    <string name="home_realtime_traffic">Real-time Traffic</string>
     <string name="home_port_mixed">Mixed %1$d</string>
     <string name="home_port_tproxy">TPROXY %1$d</string>
 

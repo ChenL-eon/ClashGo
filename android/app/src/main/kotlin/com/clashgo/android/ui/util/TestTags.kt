@@ -83,6 +83,8 @@ object TestTags {
         const val RESTART = "Home.RestartButton"
         const val RELOAD = "Home.ReloadButton"
         const val STATUS_CARD = "Home.StatusCard"
+        const val ROUTING_CARD = "Home.RoutingCard"
+        const val CURRENT_NODE = "Home.CurrentNode"
         const val PROXY_MODE_MENU = "Home.ProxyMode.Menu"
         const val PROXY_MODE_RULE = "Home.ProxyMode.Rule"
         const val PROXY_MODE_GLOBAL = "Home.ProxyMode.Global"

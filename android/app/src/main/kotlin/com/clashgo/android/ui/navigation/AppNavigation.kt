@@ -713,6 +713,8 @@ private fun MainPage(
     onScanSubscriptionQR: (() -> Unit)? = null,
 ) {
     val homeUiState = homeViewModel?.uiState?.collectAsStateWithLifecycle()?.value ?: HomeUiState()
+    val proxyUiState = proxyViewModel?.uiState?.collectAsStateWithLifecycle()?.value
+    val currentNode = remember(proxyUiState) { proxyUiState?.let { ProxyViewModel.currentNodeName(it) }.orEmpty() }
     val selectedPage = mainPagerState.selectedPage
 
     val pagerContent: @Composable (Modifier, Dp) -> Unit = { pagerModifier, bottomPadding ->
@@ -747,8 +749,10 @@ private fun MainPage(
                         onNavigateProvider = { navigator.push(Route.Provider) },
                         onNavigateConnection = { navigator.push(Route.Connection) },
                         onNavigateDnsQuery = { navigator.push(Route.DnsQuery) },
+                        onNavigateProxy = { mainPagerState.animateToPage(1) },
                         onStartProxy = { homeViewModel?.startProxy() },
                         onModeChange = { mode -> homeViewModel?.applyProxyRouting(mode, null) },
+                        currentNode = currentNode,
                     )
 
                     1 -> ProxyScreen(

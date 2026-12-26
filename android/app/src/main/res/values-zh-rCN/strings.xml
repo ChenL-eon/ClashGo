@@ -103,6 +103,10 @@
     <string name="home_stopped">已停止</string>
     <string name="home_uptime">运行时长</string>
     <string name="home_active_profile">当前订阅</string>
+    <string name="home_current_node">当前节点</string>
+    <string name="home_node_none">未选择</string>
+    <string name="home_mode">模式</string>
+    <string name="home_realtime_traffic">实时流量</string>
     <string name="home_port_mixed">混合 %1$d</string>
     <string name="home_port_tproxy">TPROXY %1$d</string>
 

@@ -42,6 +42,7 @@ object AppIcons {
     val Overrides: ImageVector get() = MingCuteListCheckLine
     val PerAppProxy: ImageVector get() = MingCuteAppWindowLine
     val Pin: ImageVector get() = MingCutePinLine
+    val Play: ImageVector get() = MingCutePlayFill
     val ProxyModeDirect: ImageVector get() = MingCuteLinkLine
     val ProxyModeGlobal: ImageVector get() = MingCuteGlobeLine
     val ProxyModeRule: ImageVector get() = MingCuteTransferLine
@@ -56,6 +57,7 @@ object AppIcons {
     val Sort: ImageVector get() = MingCuteSortAscendingLine
     val StatusClock: ImageVector get() = MingCuteClockLine
     val StatusSubscription: ImageVector get() = MingCuteListCheckLine
+    val Stop: ImageVector get() = MingCuteStopFill
     val SubscriptionRefresh: ImageVector get() = MingCuteRefresh2Line
     val SwipeHorizontal: ImageVector get() = MingCuteLayoutSidebarLine
     val TestDelay: ImageVector get() = MingCuteSpeedLine

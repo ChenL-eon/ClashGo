@@ -89,6 +89,8 @@ ICONS: dict[str, str] = {
 FIXED_ICONS: dict[str, str] = {
     "GitHub": "MingCuteGithubLine",
     "LibraryBooks": "MingCuteLibraryBooks",
+    "Play": "MingCutePlayFill",
+    "Stop": "MingCuteStopFill",
 }
 
 # 上游只有线框版的 Tab 图标，用同一路径额外生成填充态，保留选中/未选中的视觉差异。

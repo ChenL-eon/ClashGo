@@ -883,5 +883,9 @@ class ProxyViewModel(
         const val MODE_DIRECT = "direct"
         private const val TAG = "ProxyViewModel"
         private const val DELAY_REFRESH_WINDOW_MS = 100L
+
+        // groups 已按当前模式排序（全局模式 GLOBAL 在最前），第一个有 now 的组就是首页展示的当前出口。
+        fun currentNodeName(state: ProxyUiState): String =
+            state.groups.firstOrNull { it.now.isNotEmpty() }?.now.orEmpty()
     }
 }
