@@ -165,6 +165,7 @@ class HomeViewModel(
                 when (status.state) {
                     ProxyState.Starting -> {
                         _uiState.value = _uiState.value.copy(
+                            isRunning = false,
                             isStarting = true,
                             isStopping = false,
                             tunMode = status.tunMode,

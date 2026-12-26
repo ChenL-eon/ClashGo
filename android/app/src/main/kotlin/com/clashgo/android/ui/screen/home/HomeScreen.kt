@@ -71,10 +71,6 @@ fun HomeScreen(
     val blurActive = backdrop != null
     val barColor = if (blurActive) Color.Transparent else MiuixTheme.colorScheme.surface
     var showSpeedDetail by rememberSaveable { mutableStateOf(false) }
-    var requestedAction by rememberSaveable { mutableStateOf<HomeControlAction?>(null) }
-    LaunchedEffect(uiState.isRunning, uiState.isStarting, uiState.isStopping) {
-        if (!uiState.isStarting && !uiState.isStopping) requestedAction = null
-    }
     val topConnectionRates by (
             viewModel?.topConnectionRates?.collectAsStateWithLifecycle()
                 ?: remember { mutableStateOf(null) }
@@ -120,9 +116,8 @@ fun HomeScreen(
                 statusSection(
                     state = uiState,
                     uptime = uptime,
-                    requestedAction = requestedAction,
-                    onStart = { requestedAction = HomeControlAction.Start; onStartProxy() },
-                    onStop = { requestedAction = HomeControlAction.Stop; onStop() },
+                    onStart = onStartProxy,
+                    onStop = onStop,
                 )
                 routingSection(
                     state = uiState,

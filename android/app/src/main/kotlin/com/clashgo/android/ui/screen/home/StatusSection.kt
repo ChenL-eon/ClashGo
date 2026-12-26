@@ -73,12 +73,11 @@ enum class HomeControlAction(val labelRes: Int) {
 fun LazyListScope.statusSection(
     state: HomeUiState = HomeUiState(),
     uptime: String = "00:00:00",
-    requestedAction: HomeControlAction? = null,
     onStart: () -> Unit = {},
     onStop: () -> Unit = {},
 ) {
     item(key = "status") {
-        StatusContent(state, uptime, requestedAction, onStart, onStop)
+        StatusContent(state, uptime, onStart, onStop)
     }
 }
 
@@ -86,7 +85,6 @@ fun LazyListScope.statusSection(
 private fun StatusContent(
     state: HomeUiState,
     uptime: String,
-    requestedAction: HomeControlAction?,
     onStart: () -> Unit,
     onStop: () -> Unit,
 ) {
@@ -104,9 +102,11 @@ private fun StatusContent(
     LaunchedEffect(isRunning, uptime) {
         if (isRunning) lastRunningUptime = uptime
     }
-    val pending = if (transitioning) {
-        requestedAction ?: if (isStopping) HomeControlAction.Stop else HomeControlAction.Start
-    } else null
+    val pending = when {
+        isStopping -> HomeControlAction.Stop
+        isStarting -> HomeControlAction.Start
+        else -> null
+    }
     val statusTint = when {
         pending == HomeControlAction.Stop -> StatusColors.warning
         pending != null -> MiuixTheme.colorScheme.primary
@@ -275,7 +275,7 @@ private fun StatusActionButton(
 ) {
     val transitioning = isStarting || isStopping
     // 停止中已经进入关停流程，语义上仍归「停止」按钮；启动中归「启动」。
-    val stopAction = isRunning || isStopping
+    val stopAction = isStopping || (isRunning && !isStarting)
     val label = stringResource(if (stopAction) R.string.home_stop else R.string.home_start)
     Box(
         modifier = Modifier
