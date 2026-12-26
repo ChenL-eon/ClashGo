@@ -1,4 +1,4 @@
-// 固定快照：MingCute stop-fill 的路径，不随 scripts/gen_icons.py 重新生成。
+// 固定快照：首页停止按钮用的暂停样式双竖线，不随 scripts/gen_icons.py 重新生成。
 package com.clashgo.android.ui.icon
 
 import androidx.compose.ui.graphics.Color
@@ -18,7 +18,10 @@ internal val MingCuteStopFill: ImageVector by lazy {
         autoMirror = false,
     ).apply {
         addPath(
-            pathData = PathParser().parsePathString("M9.1,6.5 H14.9 A2.6,2.6 0 0,1 17.5,9.1 V14.9 A2.6,2.6 0 0,1 14.9,17.5 H9.1 A2.6,2.6 0 0,1 6.5,14.9 V9.1 A2.6,2.6 0 0,1 9.1,6.5 Z").toNodes(),
+            pathData = PathParser().parsePathString(
+                "M8.2,5 A2.2,2.2 0 0,1 10.4,7.2 V16.8 A2.2,2.2 0 0,1 8.2,19 A2.2,2.2 0 0,1 6,16.8 V7.2 A2.2,2.2 0 0,1 8.2,5 Z " +
+                    "M15.8,5 A2.2,2.2 0 0,1 18,7.2 V16.8 A2.2,2.2 0 0,1 15.8,19 A2.2,2.2 0 0,1 13.6,16.8 V7.2 A2.2,2.2 0 0,1 15.8,5 Z",
+            ).toNodes(),
             pathFillType = PathFillType.NonZero,
             fill = SolidColor(Color.Black),
         )
