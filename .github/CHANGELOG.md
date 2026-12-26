@@ -1,7 +1,21 @@
-- Updated the built-in mihomo core to v1.19.35
-- Fixed TUN IPv6 handling and the fake-IP filter typo for the Microsoft connectivity check hostname
+- Updated the built-in mihomo core to v1.19.36
+- Added soft shadows to cards throughout the app
+- Redesigned the home screen with separate status and routing cards
+- Refined home card padding, icons, and the larger centered start button with a soft glow
+- Removed hot reload and restart actions and the subscription usage card from the home screen
+- Sped up node latency tests and smoothed proxy node updates during delay tests and sorting
+- Improved app startup, log page, and proxy list responsiveness
+- Fixed the home runtime config not refreshing after configuration reloads
+- Fixed home start and stop transition states and button actions
 
 ---
 
-- 将内置 mihomo 内核升级到 v1.19.35
-- 修复 TUN 的 IPv6 处理与 Microsoft 网络连通性检测域名的 fake-IP 过滤拼写问题
+- 将内置 mihomo 内核升级到 v1.19.36
+- 为应用内卡片添加柔和阴影
+- 重新设计首页，将状态卡与路由卡拆分为两张卡片
+- 优化首页卡片留白、图标，以及放大居中并带柔和光晕的启动按钮
+- 从首页移除热重载、重启操作与订阅用量卡片
+- 提升节点延迟测试速度，并让测速与排序时的代理节点刷新更顺滑
+- 提升应用启动、日志页与代理列表的响应速度
+- 修复配置重载后首页运行配置未刷新的问题
+- 修复首页启动与停止过渡状态及按钮操作不正确的问题
