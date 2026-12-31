@@ -255,9 +255,20 @@ private fun StatusContent(
                                     maxLines = 1,
                                 )
                             }
-                            StatusDetailLine(
-                                exitIpText,
-                                Modifier.weight(1f),
+                            Text(
+                                text = exitIpText,
+                                modifier = Modifier.weight(1f),
+                                fontSize = 11.sp,
+                                letterSpacing = 0.sp,
+                                style = StatusDetailStyle,
+                                autoSize = TextAutoSize.StepBased(
+                                    minFontSize = 8.sp,
+                                    maxFontSize = 11.sp,
+                                    stepSize = 0.5.sp,
+                                ),
+                                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
                             )
                         }
                     }
