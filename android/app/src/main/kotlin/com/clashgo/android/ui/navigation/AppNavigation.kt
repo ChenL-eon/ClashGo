@@ -715,10 +715,6 @@ private fun MainPage(
     val homeUiState = homeViewModel?.uiState?.collectAsStateWithLifecycle()?.value ?: HomeUiState()
     val proxyUiState = proxyViewModel?.uiState?.collectAsStateWithLifecycle()?.value
     val currentNode = remember(proxyUiState) { proxyUiState?.let { ProxyViewModel.currentNodeName(it) }.orEmpty() }
-    val currentNodeDelay = remember(proxyUiState) { proxyUiState?.let { ProxyViewModel.currentNodeDelay(it) } }
-    val currentNodeDelayStale = remember(proxyUiState) {
-        proxyUiState?.let { ProxyViewModel.isCurrentNodeDelayStale(it) } == true
-    }
     val selectedPage = mainPagerState.selectedPage
 
     val pagerContent: @Composable (Modifier, Dp) -> Unit = { pagerModifier, bottomPadding ->
@@ -755,9 +751,6 @@ private fun MainPage(
                         onStartProxy = { homeViewModel?.startProxy() },
                         onModeChange = { mode -> homeViewModel?.applyProxyRouting(mode, null) },
                         currentNode = currentNode,
-                        currentNodeDelay = currentNodeDelay,
-                        currentNodeDelayStale = currentNodeDelayStale,
-                        onTestNodeDelay = { proxyViewModel?.testNodeDelay(it) },
                     )
 
                     1 -> ProxyScreen(

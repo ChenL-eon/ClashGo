@@ -53,9 +53,6 @@ fun HomeScreen(
     onStartProxy: () -> Unit = {},
     onModeChange: (String) -> Unit = {},
     currentNode: String = "",
-    currentNodeDelay: Int? = null,
-    currentNodeDelayStale: Boolean = false,
-    onTestNodeDelay: (String) -> Unit = {},
 ) {
     val scrollBehavior = MiuixScrollBehavior()
 
@@ -71,11 +68,6 @@ fun HomeScreen(
     }
     LaunchedEffect(isActive, uiState.isRunning, currentNode, uiState.mode) {
         if (isActive) viewModel?.refreshExitIp()
-    }
-    LaunchedEffect(isActive, uiState.isRunning, currentNode, currentNodeDelay) {
-        if (isActive && uiState.isRunning && currentNode.isNotEmpty() && currentNodeDelay == null) {
-            onTestNodeDelay(currentNode)
-        }
     }
 
     val backdrop = rememberBlurBackdrop()
@@ -129,8 +121,6 @@ fun HomeScreen(
                     uptime = uptime,
                     onStart = onStartProxy,
                     onStop = onStop,
-                    currentNodeDelay = currentNodeDelay,
-                    currentNodeDelayStale = currentNodeDelayStale,
                 )
                 routingSection(
                     state = uiState,

@@ -887,16 +887,5 @@ class ProxyViewModel(
         // groups 已按当前模式排序（全局模式 GLOBAL 在最前），第一个有 now 的组就是首页展示的当前出口。
         fun currentNodeName(state: ProxyUiState): String =
             state.groups.firstOrNull { it.now.isNotEmpty() }?.now.orEmpty()
-
-        fun currentNodeDelay(state: ProxyUiState): Int? {
-            val group = state.groups.firstOrNull { it.now.isNotEmpty() } ?: return null
-            return group.delays[group.now]
-                ?: state.groups.firstNotNullOfOrNull { it.delays[group.now] }
-        }
-
-        fun isCurrentNodeDelayStale(state: ProxyUiState): Boolean {
-            val name = currentNodeName(state)
-            return name.isNotEmpty() && name in state.failedDelays
-        }
     }
 }
