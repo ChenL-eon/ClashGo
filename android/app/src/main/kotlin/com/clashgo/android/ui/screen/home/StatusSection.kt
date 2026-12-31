@@ -144,11 +144,7 @@ private fun StatusContent(
         }
     }
 
-    val exitIpText = if (state.exitIp.isNotEmpty()) {
-        "${countryOrRegionFlag(state.exitCountryCode)} ${state.exitIp}"
-    } else {
-        NO_VALUE
-    }
+    val exitIpText = state.exitIp.ifEmpty { NO_VALUE }
 
     Card(
         modifier = Modifier
@@ -251,9 +247,17 @@ private fun StatusContent(
                                 tint = statusTint,
                             )
                         } else {
+                            if (state.exitIp.isNotEmpty()) {
+                                Text(
+                                    text = countryOrRegionFlag(state.exitCountryCode),
+                                    style = StatusDetailStyle.copy(fontSize = 14.sp, lineHeight = 18.sp),
+                                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                                    maxLines = 1,
+                                )
+                            }
                             StatusDetailLine(
                                 exitIpText,
-                                Modifier.fillMaxWidth().alignByBaseline(),
+                                Modifier.weight(1f),
                             )
                         }
                     }
