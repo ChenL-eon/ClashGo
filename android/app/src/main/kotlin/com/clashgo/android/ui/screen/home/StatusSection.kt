@@ -228,7 +228,7 @@ private fun StatusContent(
                     HorizontalDivider()
                     Spacer(Modifier.height(10.dp))
                     Row(
-                        modifier = Modifier.fillMaxWidth().height(18.dp),
+                        modifier = Modifier.fillMaxWidth().height(22.dp),
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
@@ -250,7 +250,7 @@ private fun StatusContent(
                             if (state.exitIp.isNotEmpty()) {
                                 Text(
                                     text = countryOrRegionFlag(state.exitCountryCode),
-                                    style = StatusDetailStyle.copy(fontSize = 14.sp, lineHeight = 18.sp),
+                                    style = StatusDetailStyle.copy(fontSize = 16.sp, lineHeight = 22.sp),
                                     color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                                     maxLines = 1,
                                 )
@@ -258,12 +258,12 @@ private fun StatusContent(
                             Text(
                                 text = exitIpText,
                                 modifier = Modifier.weight(1f),
-                                fontSize = 11.sp,
+                                fontSize = 13.sp,
                                 letterSpacing = 0.sp,
-                                style = StatusDetailStyle,
+                                style = StatusDetailStyle.copy(lineHeight = 22.sp),
                                 autoSize = TextAutoSize.StepBased(
-                                    minFontSize = 8.sp,
-                                    maxFontSize = 11.sp,
+                                    minFontSize = 8.5.sp,
+                                    maxFontSize = 13.sp,
                                     stepSize = 0.5.sp,
                                 ),
                                 color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
