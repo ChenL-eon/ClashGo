@@ -237,7 +237,7 @@ private fun StatusContent(
                     Spacer(Modifier.height(14.dp))
                     HorizontalDivider()
                 }
-                Spacer(Modifier.height(10.dp))
+                Spacer(Modifier.height(22.dp))
                 Row(
                     modifier = Modifier.fillMaxWidth().height(26.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -281,14 +281,16 @@ private fun StatusContent(
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
-                        Text(
-                            text = nodeDelayText,
-                            fontSize = 15.sp,
-                            letterSpacing = 0.sp,
-                            style = StatusDetailStyle.copy(lineHeight = 26.sp),
-                            color = nodeDelayColor,
-                            maxLines = 1,
-                        )
+                        if (isRunning) {
+                            Text(
+                                text = nodeDelayText,
+                                fontSize = 15.sp,
+                                letterSpacing = 0.sp,
+                                style = StatusDetailStyle.copy(lineHeight = 26.sp),
+                                color = nodeDelayColor,
+                                maxLines = 1,
+                            )
+                        }
                     }
                 }
             }
