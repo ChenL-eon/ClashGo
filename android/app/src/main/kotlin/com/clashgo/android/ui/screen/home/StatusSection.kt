@@ -157,11 +157,8 @@ private fun StatusContent(
         insideMargin = PaddingValues(0.dp),
     ) {
         Box(Modifier.fillMaxWidth()) {
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(20.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
+            Column(Modifier.fillMaxWidth().padding(20.dp)) {
+                Column(Modifier.fillMaxWidth().padding(end = 104.dp)) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
@@ -226,54 +223,55 @@ private fun StatusContent(
                     }
                     Spacer(Modifier.height(14.dp))
                     HorizontalDivider()
-                    Spacer(Modifier.height(10.dp))
-                    Row(
-                        modifier = Modifier.fillMaxWidth().height(22.dp),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        if (transitioning) {
-                            CircularProgressIndicator(
-                                size = 14.dp,
-                                strokeWidth = 1.5.dp,
-                                colors = ProgressIndicatorDefaults.progressIndicatorColors(
-                                    foregroundColor = statusTint,
-                                    backgroundColor = Color.Transparent,
-                                ),
-                            )
-                            StatusDetailLine(
-                                stringResource(if (isStopping) R.string.home_releasing_resources else R.string.home_establishing_connection),
-                                Modifier.weight(1f),
-                                tint = statusTint,
-                            )
-                        } else {
-                            if (state.exitIp.isNotEmpty()) {
-                                Text(
-                                    text = countryOrRegionFlag(state.exitCountryCode),
-                                    style = StatusDetailStyle.copy(fontSize = 16.sp, lineHeight = 22.sp),
-                                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                                    maxLines = 1,
-                                )
-                            }
+                }
+                Spacer(Modifier.height(10.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth().height(26.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    if (transitioning) {
+                        CircularProgressIndicator(
+                            size = 14.dp,
+                            strokeWidth = 1.5.dp,
+                            colors = ProgressIndicatorDefaults.progressIndicatorColors(
+                                foregroundColor = statusTint,
+                                backgroundColor = Color.Transparent,
+                            ),
+                        )
+                        StatusDetailLine(
+                            stringResource(if (isStopping) R.string.home_releasing_resources else R.string.home_establishing_connection),
+                            Modifier.weight(1f),
+                            tint = statusTint,
+                        )
+                    } else {
+                        if (state.exitIp.isNotEmpty()) {
                             Text(
-                                text = exitIpText,
-                                modifier = Modifier.weight(1f),
-                                fontSize = 13.sp,
-                                letterSpacing = 0.sp,
-                                style = StatusDetailStyle.copy(lineHeight = 22.sp),
-                                autoSize = TextAutoSize.StepBased(
-                                    minFontSize = 8.5.sp,
-                                    maxFontSize = 13.sp,
-                                    stepSize = 0.5.sp,
-                                ),
-                                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                                text = countryOrRegionFlag(state.exitCountryCode),
+                                style = StatusDetailStyle.copy(fontSize = 20.sp, lineHeight = 26.sp),
+                                color = MiuixTheme.colorScheme.onSurface,
                                 maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
                             )
                         }
+                        Text(
+                            text = exitIpText,
+                            modifier = Modifier.weight(1f),
+                            fontSize = 16.sp,
+                            letterSpacing = 0.sp,
+                            style = StatusDetailStyle.copy(lineHeight = 26.sp),
+                            autoSize = TextAutoSize.StepBased(
+                                minFontSize = 10.sp,
+                                maxFontSize = 16.sp,
+                                stepSize = 0.5.sp,
+                            ),
+                            color = MiuixTheme.colorScheme.onSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
                     }
                 }
-                Spacer(Modifier.width(16.dp))
+            }
+            Box(Modifier.align(Alignment.CenterEnd).padding(end = 20.dp)) {
                 StatusActionButton(isRunning, isStarting, isStopping, onStart, onStop)
             }
             if (transitioning) {
