@@ -17,6 +17,11 @@ import io.ktor.http.Url
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 
 class ExitIpRepositoryImpl(
     private val proxyResolver: SubscriptionProxyResolver,
@@ -35,14 +40,14 @@ class ExitIpRepositoryImpl(
             }
         }
         try {
-            TRACE_URLS.firstNotNullOfOrNull { url ->
+            LOOKUP_URLS.firstNotNullOfOrNull { url ->
                 try {
                     val response = client.get(url)
                     if (response.status != HttpStatusCode.OK) {
-                        AppLogger.warn("ExitIp", "Unexpected trace response from $url: ${response.status}")
+                        AppLogger.warn("ExitIp", "Unexpected lookup response from $url: ${response.status}")
                         null
                     } else {
-                        parseExitIpTrace(response.bodyAsText())
+                        parseExitIpResponse(response.bodyAsText())
                     }
                 } catch (e: CancellationException) {
                     throw e
@@ -57,27 +62,33 @@ class ExitIpRepositoryImpl(
     }
 
     private companion object {
-        // 域名入口走订阅规则分流；IPv4 字面地址作为备用，尽量拿到较短的 IPv4 出口地址。
-        val TRACE_URLS = listOf(
-            "https://www.cloudflare.com/cdn-cgi/trace",
-            "https://1.1.1.1/cdn-cgi/trace",
+        // 不使用 cloudflare.com 等常见分流域名：订阅规则可能把它们固定到独立策略组，
+        // 切主节点后仍返回旧出口。这里选少见分流、返回 IP + 国家代码的轻量接口。
+        val LOOKUP_URLS = listOf(
+            "https://ipwho.is/",
+            "https://api.country.is/",
+            "https://ipinfo.io/json",
         )
         const val LOOKUP_TIMEOUT_MILLIS = 6_000L
     }
 }
 
-internal fun parseExitIpTrace(body: String): ExitIpInfo? {
-    val values = body.lineSequence()
-        .mapNotNull { line ->
-            val separator = line.indexOf('=')
-            if (separator <= 0) null else line.substring(0, separator) to line.substring(separator + 1)
-        }
-        .toMap()
-    val ip = values["ip"]?.trim()
+internal fun parseExitIpResponse(body: String): ExitIpInfo? {
+    val json = runCatching { Json.parseToJsonElement(body).jsonObject }.getOrNull() ?: return null
+    val ip = json.stringValue("ip")
+        ?.trim()
         ?.takeIf { it.isNotEmpty() && it.none(Char::isWhitespace) }
         ?: return null
-    val countryCode = values["loc"]?.trim()?.uppercase()
-        ?.takeIf { it.length == 2 && it.all { char -> char in 'A'..'Z' } && it != "XX" && it != "ZZ" }
-        .orEmpty()
+    val countryCode = COUNTRY_KEYS.firstNotNullOfOrNull { key ->
+        json.stringValue(key)
+            ?.trim()
+            ?.uppercase()
+            ?.takeIf { it.length == 2 && it.all { char -> char in 'A'..'Z' } && it != "XX" && it != "ZZ" }
+    }.orEmpty()
     return ExitIpInfo(ip = ip, countryCode = countryCode)
 }
+
+private fun JsonObject.stringValue(key: String): String? =
+    get(key)?.let { runCatching { it.jsonPrimitive.contentOrNull }.getOrNull() }
+
+private val COUNTRY_KEYS = listOf("country_code", "cc", "country")
