@@ -1,9 +1,20 @@
 package com.clashgo.android.ui.screen.home
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -23,6 +34,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -32,7 +44,9 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -56,6 +70,7 @@ import com.clashgo.android.ui.theme.StatusColors
 import com.clashgo.android.ui.util.TestTags
 import com.clashgo.android.viewmodel.HomeUiState
 import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
 import top.yukonga.miuix.kmp.basic.HorizontalDivider
@@ -70,6 +85,8 @@ enum class HomeControlAction(val labelRes: Int) {
     Start(R.string.home_starting),
     Stop(R.string.home_stopping),
 }
+
+private enum class StatusActionVisual { Play, Stop, Pending }
 
 fun LazyListScope.statusSection(
     state: HomeUiState = HomeUiState(),
@@ -283,17 +300,38 @@ private fun StatusActionButton(
     val stopAction = isStopping || (isRunning && !isStarting)
     val label = stringResource(if (stopAction) R.string.home_stop else R.string.home_start)
     val primary = MiuixTheme.colorScheme.primary
+    val visual = when {
+        transitioning -> StatusActionVisual.Pending
+        stopAction -> StatusActionVisual.Stop
+        else -> StatusActionVisual.Play
+    }
+    val interactionSource = remember { MutableInteractionSource() }
+    val pressed by interactionSource.collectIsPressedAsState()
+    val pressScale = animateFloatAsState(
+        targetValue = if (pressed) 0.93f else 1f,
+        animationSpec = spring(dampingRatio = 0.55f, stiffness = 600f),
+        label = "HomeStatusActionPress",
+    )
+    // 每次点击启停触发一次短促光晕环，过渡结束即停，不持续占用帧循环。
+    val pulse = remember { Animatable(1f) }
+    val scope = rememberCoroutineScope()
     Box(
         modifier = Modifier
             .size(88.dp)
+            .graphicsLayer {
+                scaleX = pressScale.value
+                scaleY = pressScale.value
+            }
             .drawBehind {
                 val buttonRadius = size.minDimension / 2f
                 val glowRadius = buttonRadius + 10.dp.toPx()
+                val pulseProgress = pulse.value
+                val boost = (1f - pulseProgress).coerceAtLeast(0f) * 0.12f
                 drawCircle(
                     brush = Brush.radialGradient(
                         colorStops = arrayOf(
-                            0f to primary.copy(alpha = 0.24f),
-                            buttonRadius / glowRadius to primary.copy(alpha = 0.18f),
+                            0f to primary.copy(alpha = 0.24f + boost),
+                            buttonRadius / glowRadius to primary.copy(alpha = 0.18f + boost),
                             1f to Color.Transparent,
                         ),
                         center = center,
@@ -301,34 +339,65 @@ private fun StatusActionButton(
                     ),
                     radius = glowRadius,
                 )
+                if (pulseProgress < 1f) {
+                    drawCircle(
+                        color = primary.copy(alpha = 0.28f * (1f - pulseProgress)),
+                        radius = buttonRadius + 4.dp.toPx() + 12.dp.toPx() * pulseProgress,
+                        style = Stroke(width = 2.dp.toPx()),
+                    )
+                }
             }
             .squircleBackground(primary, 50.dp)
             .squircleClip(50.dp)
             .clickable(
+                interactionSource = interactionSource,
+                indication = LocalIndication.current,
                 enabled = !transitioning,
                 onClickLabel = label,
                 role = Role.Button,
-                onClick = if (stopAction) onStop else onStart,
+                onClick = {
+                    scope.launch {
+                        pulse.snapTo(0f)
+                        pulse.animateTo(1f, tween(durationMillis = 560, easing = FastOutSlowInEasing))
+                    }
+                    if (stopAction) onStop() else onStart()
+                },
             )
             .testTag(if (stopAction) TestTags.Home.STOP else TestTags.Home.START),
         contentAlignment = Alignment.Center,
     ) {
-        if (transitioning) {
-            CircularProgressIndicator(
-                size = 34.dp,
-                strokeWidth = 3.dp,
-                colors = ProgressIndicatorDefaults.progressIndicatorColors(
-                    foregroundColor = MiuixTheme.colorScheme.onPrimary,
-                    backgroundColor = Color.Transparent,
-                ),
-            )
-        } else {
-            Icon(
-                imageVector = if (stopAction) AppIcons.Stop else AppIcons.Play,
-                contentDescription = label,
-                modifier = Modifier.size(36.dp),
-                tint = MiuixTheme.colorScheme.onPrimary,
-            )
+        AnimatedContent(
+            targetState = visual,
+            modifier = Modifier.size(36.dp),
+            transitionSpec = {
+                (fadeIn(tween(160, easing = FastOutSlowInEasing)) +
+                    scaleIn(
+                        initialScale = 0.7f,
+                        animationSpec = spring(dampingRatio = 0.65f, stiffness = 520f),
+                    )) togetherWith
+                    (fadeOut(tween(110, easing = FastOutSlowInEasing)) +
+                        scaleOut(targetScale = 0.85f, animationSpec = tween(110, easing = FastOutSlowInEasing)))
+            },
+            contentAlignment = Alignment.Center,
+            label = "HomeStatusActionVisual",
+        ) { target ->
+            when (target) {
+                StatusActionVisual.Pending -> CircularProgressIndicator(
+                    size = 34.dp,
+                    strokeWidth = 3.dp,
+                    colors = ProgressIndicatorDefaults.progressIndicatorColors(
+                        foregroundColor = MiuixTheme.colorScheme.onPrimary,
+                        backgroundColor = Color.Transparent,
+                    ),
+                )
+
+                StatusActionVisual.Play, StatusActionVisual.Stop -> Icon(
+                    imageVector = if (target == StatusActionVisual.Stop) AppIcons.Stop else AppIcons.Play,
+                    contentDescription = label,
+                    modifier = Modifier.size(36.dp),
+                    tint = MiuixTheme.colorScheme.onPrimary,
+                )
+            }
         }
     }
 }
