@@ -68,6 +68,7 @@ import com.clashgo.android.ui.icon.AppIcons
 import com.clashgo.android.ui.theme.RunState
 import com.clashgo.android.ui.theme.StatusColors
 import com.clashgo.android.ui.util.TestTags
+import com.clashgo.android.util.FormatUtils
 import com.clashgo.android.viewmodel.HomeUiState
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -93,9 +94,11 @@ fun LazyListScope.statusSection(
     uptime: String = "00:00:00",
     onStart: () -> Unit = {},
     onStop: () -> Unit = {},
+    currentNodeDelay: Int? = null,
+    currentNodeDelayStale: Boolean = false,
 ) {
     item(key = "status") {
-        StatusContent(state, uptime, onStart, onStop)
+        StatusContent(state, uptime, onStart, onStop, currentNodeDelay, currentNodeDelayStale)
     }
 }
 
@@ -105,6 +108,8 @@ private fun StatusContent(
     uptime: String,
     onStart: () -> Unit,
     onStop: () -> Unit,
+    currentNodeDelay: Int?,
+    currentNodeDelayStale: Boolean,
 ) {
     val isRunning = state.isRunning
     val isStarting = state.isStarting
@@ -145,6 +150,14 @@ private fun StatusContent(
     }
 
     val exitIpText = state.exitIp.ifEmpty { NO_VALUE }
+    val nodeDelayStale = currentNodeDelay != null && currentNodeDelay > 0 && currentNodeDelayStale
+    val nodeDelayText = when {
+        currentNodeDelay == null -> NO_VALUE
+        currentNodeDelay < 0 -> stringResource(R.string.proxy_timeout)
+        nodeDelayStale -> "${FormatUtils.formatLatency(currentNodeDelay)}*"
+        else -> FormatUtils.formatLatency(currentNodeDelay)
+    }
+    val nodeDelayColor = if (nodeDelayStale) StatusColors.warning else StatusColors.delay(currentNodeDelay)
 
     Card(
         modifier = Modifier
@@ -267,6 +280,14 @@ private fun StatusContent(
                             color = MiuixTheme.colorScheme.onSurface,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
+                        )
+                        Text(
+                            text = nodeDelayText,
+                            fontSize = 15.sp,
+                            letterSpacing = 0.sp,
+                            style = StatusDetailStyle.copy(lineHeight = 26.sp),
+                            color = nodeDelayColor,
+                            maxLines = 1,
                         )
                     }
                 }
