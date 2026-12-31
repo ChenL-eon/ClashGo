@@ -1,21 +1,11 @@
-- Updated the built-in mihomo core to v1.19.36
-- Added soft shadows to cards throughout the app
-- Redesigned the home screen with separate status and routing cards
-- Refined home card padding, icons, and the larger centered start button with a soft glow
-- Removed hot reload and restart actions and the subscription usage card from the home screen
-- Sped up node latency tests and smoothed proxy node updates during delay tests and sorting
-- Improved app startup, log page, and proxy list responsiveness
-- Fixed the home runtime config not refreshing after configuration reloads
-- Fixed home start and stop transition states and button actions
+- Replaced the home status card footer with an enlarged country or region flag and the exit IP, auto-fitting long IPv6 addresses
+- Added press scale and start or stop transition animations to the home control button
+- Fixed manual updates for other subscriptions being ignored while one update is in progress
+- Fixed update checks failing when the GitHub API rate limit is reached
 
 ---
 
-- 将内置 mihomo 内核升级到 v1.19.36
-- 为应用内卡片添加柔和阴影
-- 重新设计首页，将状态卡与路由卡拆分为两张卡片
-- 优化首页卡片留白、图标，以及放大居中并带柔和光晕的启动按钮
-- 从首页移除热重载、重启操作与订阅用量卡片
-- 提升节点延迟测试速度，并让测速与排序时的代理节点刷新更顺滑
-- 提升应用启动、日志页与代理列表的响应速度
-- 修复配置重载后首页运行配置未刷新的问题
-- 修复首页启动与停止过渡状态及按钮操作不正确的问题
+- 首页状态卡底部改为显示放大的国家/地区旗帜与出口 IP，并让长 IPv6 地址自动适配完整显示
+- 为首页启停按钮新增按压缩放与启停过渡动效
+- 修复一个订阅更新进行中时，再手动更新其他订阅不生效的问题
+- 修复 GitHub API 限流时检查更新失败的问题
