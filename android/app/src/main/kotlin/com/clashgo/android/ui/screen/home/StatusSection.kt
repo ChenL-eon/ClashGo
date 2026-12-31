@@ -144,11 +144,6 @@ private fun StatusContent(
         }
     }
 
-    val mixedPort = state.config?.mixedPort ?: 0
-    val tproxyPort = state.config?.tproxyPort ?: 0
-    val mixedLabel = if (mixedPort > 0) stringResource(R.string.home_port_mixed, mixedPort) else ""
-    val tproxyLabel = if (tproxyPort > 0) stringResource(R.string.home_port_tproxy, tproxyPort) else ""
-    val portsText = listOf(mixedLabel, tproxyLabel).filter { it.isNotEmpty() }.joinToString(" · ")
     val exitIpText = if (state.exitIp.isNotEmpty()) {
         "${countryOrRegionFlag(state.exitCountryCode)} ${state.exitIp}"
     } else {
@@ -258,11 +253,8 @@ private fun StatusContent(
                         } else {
                             StatusDetailLine(
                                 exitIpText,
-                                Modifier.weight(1f).alignByBaseline(),
+                                Modifier.fillMaxWidth().alignByBaseline(),
                             )
-                            if (portsText.isNotEmpty()) {
-                                StatusDetailLine(portsText, Modifier.alignByBaseline())
-                            }
                         }
                     }
                 }
