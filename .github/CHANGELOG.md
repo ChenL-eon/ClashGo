@@ -1,11 +1,9 @@
-- Replaced the home status card footer with an enlarged country or region flag and the exit IP, auto-fitting long IPv6 addresses
-- Added press scale and start or stop transition animations to the home control button
-- Fixed manual updates for other subscriptions being ignored while one update is in progress
-- Fixed update checks failing when the GitHub API rate limit is reached
+- Fixed the exit IP and country or region flag not updating to the new node after switching proxies
+- Enlarged and brightened the exit IP and country or region flag on the home status card
+- Moved the exit IP footer below the start and stop button to span the full card width
 
 ---
 
-- 首页状态卡底部改为显示放大的国家/地区旗帜与出口 IP，并让长 IPv6 地址自动适配完整显示
-- 为首页启停按钮新增按压缩放与启停过渡动效
-- 修复一个订阅更新进行中时，再手动更新其他订阅不生效的问题
-- 修复 GitHub API 限流时检查更新失败的问题
+- 修复切换代理节点后出口 IP 与国家/地区旗帜未更新为新节点的问题
+- 放大并提亮首页状态卡的出口 IP 与国家/地区旗帜
+- 将出口 IP 信息行移到启停按钮下方并横向铺满卡片
