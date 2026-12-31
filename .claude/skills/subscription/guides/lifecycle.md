@@ -6,7 +6,7 @@
 
 ## 更新后自动重载
 
-`RESTART_AFTER_PROFILE_UPDATE`（默认开）控制更新后是否让运行中的代理应用新配置。手动单条、手动全部与后台 `ProfileUpdateTask` 成功后调用 `restartAfterProfileUpdate(uuid)`；编辑订阅不触发。**active 判定放在 controller 内**（读 `SubscriptionStore`）：前台与后台 Worker 共用这一处判定才能保持一致；非 active 订阅的更新直接忽略。批量更新在整轮结束后只触发一次重载，后续经 mixed-port 的下载全程有网。
+`RESTART_AFTER_PROFILE_UPDATE`（默认开）控制更新后是否让运行中的代理应用新配置。手动单条、手动全部与后台 `ProfileUpdateTask` 成功后调用 `restartAfterProfileUpdate(uuid)`；编辑订阅不触发。**active 判定放在 controller 内**（读 `SubscriptionStore`）：前台与后台 Worker 共用这一处判定才能保持一致；非 active 订阅的更新直接忽略。批量更新以及连续点击排队的多条手动单条更新都在整轮结束后只触发一次重载，后续经 mixed-port 的下载全程有网。手动单条更新进入 ViewModel 的 FIFO 队列，逐条等 `processLock`，同一订阅排队期间重复点击会被忽略。
 
 VPN 下 `restartAfterProfileUpdate` 走 `reloadWhenReady`，保留 TUN fd 重读配置，下载与长连接不断；ROOT 与重载失败回退整进程重启。
 

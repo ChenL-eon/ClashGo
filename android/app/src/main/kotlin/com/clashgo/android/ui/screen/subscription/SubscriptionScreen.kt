@@ -131,6 +131,7 @@ fun SubscriptionScreen(
     val backdrop = rememberBlurBackdrop()
     val blurActive = backdrop != null
     val barColor = if (blurActive) Color.Transparent else MiuixTheme.colorScheme.surface
+    val actionsEnabled = !uiState.isLoading && uiState.updatingIds.isEmpty()
 
     Scaffold(
         topBar = {
@@ -145,7 +146,7 @@ fun SubscriptionScreen(
                             IconButton(
                                 onClick = { viewModel.updateAllSubscriptions() },
                                 modifier = Modifier.testTag(TestTags.Subscription.UPDATE_ALL),
-                                enabled = !uiState.isLoading,
+                                enabled = actionsEnabled,
                             ) {
                                 Icon(
                                     imageVector = AppIcons.SubscriptionRefresh,
@@ -158,7 +159,7 @@ fun SubscriptionScreen(
                             IconButton(
                                 onClick = { showAddMenu = true },
                                 holdDownState = showAddMenu,
-                                enabled = !uiState.isLoading,
+                                enabled = actionsEnabled,
                                 modifier = Modifier.testTag(TestTags.Subscription.ADD),
                             ) {
                                 Icon(
@@ -195,7 +196,7 @@ fun SubscriptionScreen(
                                                     R.string.subscription_url -> AppIcons.Link
                                                     else -> AppIcons.QrCode
                                                 },
-                                                enabled = !uiState.isLoading,
+                                                enabled = actionsEnabled,
                                                 index = index,
                                                 optionCount = entries.size,
                                                 onClick = {
@@ -276,7 +277,7 @@ fun SubscriptionScreen(
                         dragging = dragging,
                         isActive = sub.id == uiState.currentId,
                         isLoading = uiState.isLoading,
-                        isUpdating = sub.id == uiState.updatingId,
+                        isUpdating = sub.id in uiState.updatingIds,
                         onSelect = {
                             viewModel.setActive(sub.id)
                             onActiveChanged?.invoke()
@@ -406,7 +407,7 @@ private fun SubscriptionItem(
             IconButton(
                 onClick = onRefresh,
                 modifier = Modifier.testTag(TestTags.Subscription.update(subscription.id)),
-                enabled = !isLoading && !subscription.isLocalFile,
+                enabled = !isLoading && !isUpdating && !subscription.isLocalFile,
                 minHeight = 35.dp,
                 minWidth = 35.dp,
                 backgroundColor = MiuixTheme.colorScheme.secondaryContainer,

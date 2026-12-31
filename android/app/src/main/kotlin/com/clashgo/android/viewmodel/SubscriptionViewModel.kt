@@ -19,8 +19,12 @@ import com.clashgo.android.service.ProfileWorker
 import com.clashgo.android.util.AppLogger
 import com.clashgo.android.util.OperationFeedback
 import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.ImmutableSet
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.persistentSetOf
+import kotlinx.collections.immutable.toPersistentSet
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -40,8 +44,8 @@ data class SubscriptionUiState(
     val importProgress: ImportProgress? = null,
     val updateAll: UpdateAllProgress? = null,
     val operation: ProfileOperation? = null,
-    // 单条更新的目标订阅：订阅页据此在更新按钮上转圈，这条路径不再弹进度弹窗。
-    val updatingId: String? = null,
+    // 手动单条更新可以连续点击排队：这里包含正在更新与等待更新的所有订阅。
+    val updatingIds: ImmutableSet<String> = persistentSetOf(),
 )
 
 @Immutable
@@ -65,6 +69,9 @@ class SubscriptionViewModel(
 
     private var currentJob: Job? = null
 
+    private val manualUpdateQueue = ArrayDeque<String>()
+    private var manualUpdateJob: Job? = null
+
     private var startupUpdatesStarted = false
 
     init {
@@ -78,7 +85,7 @@ class SubscriptionViewModel(
     // 必须同步清掉进度状态让对话框立刻消失：协程取消是异步的，如果正卡在不可取消的提交阶段
     // 或者文件读写上，等收尾时再清会让用户觉得点了取消没反应。
     fun cancelCurrentUpdate() {
-        if (isBusy()) OperationFeedback.show(R.string.operation_cancelled)
+        if (isModalBusy()) OperationFeedback.show(R.string.operation_cancelled)
         clearProgress()
         currentJob?.cancel()
     }
@@ -131,10 +138,63 @@ class SubscriptionViewModel(
             OperationFeedback.show(R.string.subscription_file_only_no_update)
             return
         }
-        runPipeline(ProfileOperation.Update, targetId = id) {
-            processor.update(id, ::reportProgress)
-            serviceController.restartAfterProfileUpdate(id)
+        if (isModalBusy()) {
+            OperationFeedback.show(R.string.operation_in_progress)
+            return
         }
+        if (id in _uiState.value.updatingIds) return
+        manualUpdateQueue.addLast(id)
+        _uiState.value = _uiState.value.copy(
+            updatingIds = (_uiState.value.updatingIds + id).toPersistentSet(),
+        )
+        startManualUpdatesIfNeeded()
+    }
+
+    // 单条更新逐条等待 processLock，避免和后台任务抢占 processing 沙箱；
+    // 同一次连续点击产生的多个订阅在整轮结束后统一重载一次，中途刷新不打断后面订阅的下载。
+    private fun startManualUpdatesIfNeeded() {
+        if (manualUpdateJob?.isActive == true) return
+        val job = viewModelScope.launch(start = CoroutineStart.LAZY) {
+            val updated = mutableListOf<String>()
+            var failed = 0
+            var lastError: Throwable? = null
+            try {
+                while (true) {
+                    val id = manualUpdateQueue.removeFirstOrNull() ?: break
+                    try {
+                        processor.update(id)
+                        updated += id
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Throwable) {
+                        AppLogger.error(TAG, "Manual profile update failed for $id", e)
+                        failed++
+                        lastError = e
+                    } finally {
+                        _uiState.value = _uiState.value.copy(
+                            updatingIds = (_uiState.value.updatingIds - id).toPersistentSet(),
+                        )
+                    }
+                }
+                updated.forEach { serviceController.restartAfterProfileUpdate(it) }
+                when {
+                    failed == 0 && updated.isNotEmpty() ->
+                        OperationFeedback.show(R.string.operation_update_success)
+
+                    updated.isEmpty() && failed == 1 ->
+                        lastError?.let { showOperationFailure(ProfileOperation.Update, it) }
+
+                    else -> OperationFeedback.updateResult(updated.size, failed)
+                }
+            } catch (e: CancellationException) {
+                AppLogger.info(TAG, "Queued profile updates cancelled")
+                throw e
+            } finally {
+                manualUpdateJob = null
+            }
+        }
+        manualUpdateJob = job
+        job.start()
     }
 
     fun removeSubscription(id: String, onActiveChanged: () -> Unit = {}) {
@@ -255,7 +315,6 @@ class SubscriptionViewModel(
 
     private fun runPipeline(
         op: ProfileOperation,
-        targetId: String? = null,
         block: suspend () -> Unit,
     ) {
         if (isBusy()) {
@@ -266,7 +325,6 @@ class SubscriptionViewModel(
             isLoading = true,
             importProgress = null,
             operation = op,
-            updatingId = targetId,
         )
         currentJob = viewModelScope.launch {
             AppLogger.info(TAG, "Profile operation $op started")
@@ -284,7 +342,6 @@ class SubscriptionViewModel(
                     isLoading = false,
                     importProgress = null,
                     operation = null,
-                    updatingId = null,
                 )
             } catch (e: CancellationException) {
                 AppLogger.info(TAG, "Profile operation $op cancelled")
@@ -292,29 +349,32 @@ class SubscriptionViewModel(
                 throw e
             } catch (e: Throwable) {
                 AppLogger.error(TAG, "Profile operation $op failed", e)
-                OperationFeedback.show(
-                    when (e) {
-                        is ImportError.InvalidName -> R.string.error_import_invalid_name
-                        is ImportError.IntervalTooSmall -> R.string.error_import_interval_too_small
-                        is ImportError.InvalidScheme -> R.string.operation_invalid_url
-                        is ConfigValidationException -> R.string.operation_invalid_config
-                        else -> when (op) {
-                            ProfileOperation.Import -> R.string.operation_import_failed
-                            ProfileOperation.Update -> R.string.operation_update_failed
-                            ProfileOperation.Edit -> R.string.operation_save_failed
-                        }
-                    },
-                )
+                showOperationFailure(op, e)
                 _uiState.value = _uiState.value.copy(
                     isLoading = false,
                     importProgress = null,
                     operation = null,
-                    updatingId = null,
                 )
             } finally {
                 currentJob = null
             }
         }
+    }
+
+    private fun showOperationFailure(op: ProfileOperation, e: Throwable) {
+        OperationFeedback.show(
+            when (e) {
+                is ImportError.InvalidName -> R.string.error_import_invalid_name
+                is ImportError.IntervalTooSmall -> R.string.error_import_interval_too_small
+                is ImportError.InvalidScheme -> R.string.operation_invalid_url
+                is ConfigValidationException -> R.string.operation_invalid_config
+                else -> when (op) {
+                    ProfileOperation.Import -> R.string.operation_import_failed
+                    ProfileOperation.Update -> R.string.operation_update_failed
+                    ProfileOperation.Edit -> R.string.operation_save_failed
+                }
+            },
+        )
     }
 
     private suspend fun pendingOnFailure(uuid: String, block: suspend () -> Unit) {
@@ -331,7 +391,10 @@ class SubscriptionViewModel(
         }
     }
 
-    private fun isBusy(): Boolean = currentJob?.isActive == true
+    private fun isModalBusy(): Boolean = currentJob?.isActive == true
+
+    private fun isBusy(): Boolean =
+        isModalBusy() || manualUpdateJob?.isActive == true || manualUpdateQueue.isNotEmpty()
 
     private fun clearProgress() {
         _uiState.value = _uiState.value.copy(
@@ -339,7 +402,6 @@ class SubscriptionViewModel(
             importProgress = null,
             updateAll = null,
             operation = null,
-            updatingId = null,
         )
     }
 
