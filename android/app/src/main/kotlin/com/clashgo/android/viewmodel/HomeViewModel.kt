@@ -12,6 +12,7 @@ import com.clashgo.android.domain.model.ProvidersResponse
 import com.clashgo.android.domain.model.Subscription
 import com.clashgo.android.domain.model.SubscriptionInfo
 import com.clashgo.android.domain.model.TunOverride
+import com.clashgo.android.domain.repository.ExitIpRepository
 import com.clashgo.android.domain.repository.MihomoRepository
 import com.clashgo.android.platform.PlatformSystemInfo
 import com.clashgo.android.platform.ProxyServiceBridge
@@ -56,7 +57,8 @@ data class HomeUiState(
     val latencyGoogle: Int = -1,
     val isTestingLatency: Boolean = false,
     val latencyViaRules: Boolean = true,
-    val version: String = "",
+    val exitIp: String = "",
+    val exitCountryCode: String = "",
     val profileName: String = "",
     val errorMessage: String = "",
     val needsVpnPermission: Boolean = false,
@@ -109,6 +111,7 @@ class HomeViewModel(
     private val overrideStore: OverrideJsonStore,
     private val connectionManager: MihomoConnectionManager,
     private val latencyTester: RuleLatencyTester,
+    private val exitIpRepository: ExitIpRepository,
     private val getActiveSubscriptionId: () -> String? = { null },
     private val activeSubscription: StateFlow<Subscription?> = MutableStateFlow(null).asStateFlow(),
     private val onLiveProviderInfo: (subscriptionId: String?, info: SubscriptionInfo?) -> Unit = { _, _ -> },
@@ -147,6 +150,7 @@ class HomeViewModel(
     private var systemInfoJob: Job? = null
     private var runtimeConfigJob: Job? = null
     private var initialLoadJob: Job? = null
+    private var exitIpJob: Job? = null
     private var providerTrafficJob: Job? = null
     private var providerTrafficRequestId = 0L
     private var repositorySubscriptionId: String? = null
@@ -265,9 +269,28 @@ class HomeViewModel(
                 )
             }
         }
-        repo.getVersion().onSuccess { version ->
-            if (repository !== repo) return@onSuccess
-            _uiState.update { it.copy(version = version.version) }
+    }
+
+    fun refreshExitIp() {
+        exitIpJob?.cancel()
+        if (!_uiState.value.isRunning) {
+            _uiState.update {
+                if (it.exitIp.isEmpty() && it.exitCountryCode.isEmpty()) it
+                else it.copy(exitIp = "", exitCountryCode = "")
+            }
+            return
+        }
+        _uiState.update { it.copy(exitIp = "", exitCountryCode = "") }
+        exitIpJob = viewModelScope.launch {
+            val info = exitIpRepository.lookup()
+            if (_uiState.value.isRunning) {
+                _uiState.update {
+                    it.copy(
+                        exitIp = info?.ip.orEmpty(),
+                        exitCountryCode = info?.countryCode.orEmpty(),
+                    )
+                }
+            }
         }
     }
 
@@ -513,6 +536,7 @@ class HomeViewModel(
     }
 
     private fun resetHotStates() {
+        exitIpJob?.cancel()
         upHistory.clear()
         downHistory.clear()
         trafficSeq = 0
@@ -610,6 +634,7 @@ class HomeViewModel(
         runtimeConfigJob?.cancel()
         uptimeJob?.cancel()
         latencyJob?.cancel()
+        exitIpJob?.cancel()
         _uiState.update { it.copy(isTestingLatency = false) }
         stopConnectionRateTracking()
         onLiveProviderInfo(null, null)

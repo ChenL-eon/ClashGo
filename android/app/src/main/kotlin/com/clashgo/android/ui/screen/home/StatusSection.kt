@@ -132,6 +132,11 @@ private fun StatusContent(
     val mixedLabel = if (mixedPort > 0) stringResource(R.string.home_port_mixed, mixedPort) else ""
     val tproxyLabel = if (tproxyPort > 0) stringResource(R.string.home_port_tproxy, tproxyPort) else ""
     val portsText = listOf(mixedLabel, tproxyLabel).filter { it.isNotEmpty() }.joinToString(" · ")
+    val exitIpText = if (state.exitIp.isNotEmpty()) {
+        "${countryOrRegionFlag(state.exitCountryCode)} ${state.exitIp}"
+    } else {
+        NO_VALUE
+    }
 
     Card(
         modifier = Modifier
@@ -235,7 +240,7 @@ private fun StatusContent(
                             )
                         } else {
                             StatusDetailLine(
-                                "$CORE_NAME${state.version.prefixedOrEmpty(" ")}",
+                                exitIpText,
                                 Modifier.weight(1f).alignByBaseline(),
                             )
                             if (portsText.isNotEmpty()) {
@@ -350,9 +355,13 @@ private fun StatusDetailLine(text: String, modifier: Modifier = Modifier, tint: 
     )
 }
 
-private fun String.prefixedOrEmpty(prefix: String): String = if (isEmpty()) "" else prefix + this
-
-private const val CORE_NAME = "Mihomo"
+private fun countryOrRegionFlag(code: String): String {
+    val normalized = code.trim().uppercase()
+    if (normalized.length != 2 || normalized.any { it !in 'A'..'Z' }) return "🌐"
+    val first = 0x1F1E6 + (normalized[0] - 'A')
+    val second = 0x1F1E6 + (normalized[1] - 'A')
+    return String(Character.toChars(first)) + String(Character.toChars(second))
+}
 
 private const val NO_VALUE = "--"
 

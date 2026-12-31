@@ -6,6 +6,7 @@ import com.clashgo.android.data.api.MihomoConnectionManager
 import com.clashgo.android.data.api.RuleLatencyTester
 import com.clashgo.android.data.repository.AppUpdateRepositoryImpl
 import com.clashgo.android.data.repository.ChainProxyRepositoryImpl
+import com.clashgo.android.data.repository.ExitIpRepositoryImpl
 import com.clashgo.android.data.repository.OverrideJsonStore
 import com.clashgo.android.data.repository.OverrideProfileRepositoryImpl
 import com.clashgo.android.data.repository.OfflineProxyRepository
@@ -21,6 +22,7 @@ import com.clashgo.android.data.store.RuleOverrideStore
 import com.clashgo.android.data.store.SubscriptionStore
 import com.clashgo.android.domain.repository.AppUpdateRepository
 import com.clashgo.android.domain.repository.ChainProxyRepository
+import com.clashgo.android.domain.repository.ExitIpRepository
 import com.clashgo.android.domain.repository.OverrideProfileRepository
 import com.clashgo.android.domain.repository.RuleOverrideRepository
 import com.clashgo.android.domain.repository.SubscriptionRepository
@@ -59,6 +61,7 @@ val dataModule = module {
     single { OverrideJsonStore(get(), get()) }
     single { SubscriptionProxyResolver(get()) }
     single<AppUpdateRepository> { AppUpdateRepositoryImpl(get()) }
+    single<ExitIpRepository> { ExitIpRepositoryImpl(get()) }
     single { RuleLatencyTester(get()) }
     single { MihomoConnectionManager(get()) }
     single { AutoDelayTester(get(), get(), get(), get(), get()) }

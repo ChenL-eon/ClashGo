@@ -27,6 +27,7 @@ val viewModelModule = module {
             overrideStore = get(),
             connectionManager = get(),
             latencyTester = get(),
+            exitIpRepository = get(),
             getActiveSubscriptionId = { get<SubscriptionRepository>().getActive()?.id },
             activeSubscription = get<SubscriptionRepository>().activeSubscription,
             onLiveProviderInfo = get<SubscriptionRepository>()::setLiveProviderInfo,

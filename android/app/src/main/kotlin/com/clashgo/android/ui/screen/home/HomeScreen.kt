@@ -66,6 +66,9 @@ fun HomeScreen(
         if (isActive) viewModel?.setPageVisible(true)
         onStopOrDispose { viewModel?.setPageVisible(false) }
     }
+    LaunchedEffect(isActive, uiState.isRunning, currentNode, uiState.mode) {
+        if (isActive) viewModel?.refreshExitIp()
+    }
 
     val backdrop = rememberBlurBackdrop()
     val blurActive = backdrop != null
